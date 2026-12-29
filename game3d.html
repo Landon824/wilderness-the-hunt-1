@@ -28,7 +28,7 @@ canvas{display:block}
 <div id="loading">
  <div>
   <h1>WILDERNESS: THE HUNT</h1>
-  <p id="loadtext">Loading wilderness...</p>
+  <p id="loadtext">Building the wilderness...</p>
   <p id="error"></p>
  </div>
 </div>
@@ -36,7 +36,7 @@ canvas{display:block}
 <div id="hud">
  <div id="brand" class="panel">
   <strong>WILDERNESS: THE HUNT</strong><br>
-  <span class="small">EARLY ACCESS · VERSION 0.1.1</span><br>
+  <span class="small">EARLY ACCESS · VERSION 0.1.2</span><br>
   <span id="weather">CLEAR WEATHER</span>
  </div>
 
@@ -110,55 +110,242 @@ trail.rotation.x=-Math.PI/2;
 trail.position.set(0,.01,-75);
 scene.add(trail);
 
+/* FOREST MATERIALS */
+const trunkMat=new THREE.MeshStandardMaterial({
+ color:0x59402b,roughness:1
+});
+
+const barkDark=new THREE.MeshStandardMaterial({
+ color:0x38291e,roughness:1
+});
+
+const leafMats=[
+ new THREE.MeshStandardMaterial({color:0x23452b,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x2e5631,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x355d36,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x405f35,roughness:1})
+];
+
 /* ROCKS */
-const rockMat=new THREE.MeshStandardMaterial({color:0x666b5e});
+const rockMats=[
+ new THREE.MeshStandardMaterial({color:0x666b5e,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x77796b,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x555b50,roughness:1})
+];
+
 const rockGeo=new THREE.DodecahedronGeometry(1,0);
 
-for(let i=0;i<45;i++){
- const rock=new THREE.Mesh(rockGeo,rockMat);
- rock.position.set((Math.random()-.5)*95,.2,-Math.random()*145);
- rock.scale.set(.3+Math.random()*1.1,.2+Math.random()*.5,.3+Math.random()*.8);
+for(let i=0;i<65;i++){
+ const rock=new THREE.Mesh(
+  rockGeo,rockMats[Math.floor(Math.random()*rockMats.length)]
+ );
+ rock.position.set(
+  (Math.random()-.5)*115,
+  .15,
+  -Math.random()*165
+ );
+ rock.scale.set(
+  .3+Math.random()*1.2,
+  .2+Math.random()*.55,
+  .3+Math.random()*.9
+ );
+ rock.rotation.set(Math.random(),Math.random(),Math.random());
  scene.add(rock);
 }
 
-/* FOREST */
-const trunkMat=new THREE.MeshStandardMaterial({color:0x59402b});
-const leafMats=[
- new THREE.MeshStandardMaterial({color:0x23452b}),
- new THREE.MeshStandardMaterial({color:0x2e5631}),
- new THREE.MeshStandardMaterial({color:0x355d36})
-];
-
+/* TREES */
 function makeTree(x,z,size){
  const tree=new THREE.Group();
 
  const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.19,.32,3.5,7),trunkMat
+  new THREE.CylinderGeometry(.19,.34,4.1,7),
+  trunkMat
  );
- trunk.position.y=1.75;
+ trunk.position.y=2.05;
  tree.add(trunk);
 
- for(let j=0;j<3;j++){
-  const leaves=new THREE.Mesh(
-   new THREE.ConeGeometry(1.8-j*.25,3.3,7),
-   leafMats[Math.floor(Math.random()*3)]
+ // Darker bark detail
+ for(let b=0;b<3;b++){
+  const bark=new THREE.Mesh(
+   new THREE.CylinderGeometry(.025,.035,2.5,5),
+   barkDark
   );
-  leaves.position.y=3.1+j*1.35;
+  bark.position.set(
+   Math.sin(b*2)*.17,2.1,
+   Math.cos(b*2)*.17
+  );
+  tree.add(bark);
+ }
+
+ // Several layers of thick pine foliage
+ for(let j=0;j<4;j++){
+  const leaves=new THREE.Mesh(
+   new THREE.ConeGeometry(2.05-j*.22,3.5,7),
+   leafMats[Math.floor(Math.random()*leafMats.length)]
+  );
+  leaves.position.y=3.1+j*1.25;
+  leaves.rotation.y=Math.random()*.5;
   tree.add(leaves);
+ }
+
+ // Extra foliage clusters for a fuller canopy
+ for(let j=0;j<3;j++){
+  const cluster=new THREE.Mesh(
+   new THREE.IcosahedronGeometry(.85,1),
+   leafMats[Math.floor(Math.random()*leafMats.length)]
+  );
+  cluster.position.set(
+   (Math.random()-.5)*1.5,
+   4.4+Math.random()*2,
+   (Math.random()-.5)*1.5
+  );
+  cluster.scale.set(1,.8,1);
+  tree.add(cluster);
  }
 
  tree.position.set(x,0,z);
  tree.scale.setScalar(size);
+ tree.rotation.y=Math.random()*Math.PI*2;
  scene.add(tree);
 }
 
-for(let i=0;i<170;i++){
+for(let i=0;i<185;i++){
  let x,z;
  do{
-  x=(Math.random()-.5)*115;
-  z=-Math.random()*165;
+  x=(Math.random()-.5)*125;
+  z=-Math.random()*170;
  }while(Math.abs(x)<7&&z>-125);
+
  makeTree(x,z,.8+Math.random()*.9);
+}
+
+/* BUSHES */
+const bushGeo=new THREE.IcosahedronGeometry(1,1);
+const bushMats=[
+ new THREE.MeshStandardMaterial({color:0x294b27,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x385b30,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x466337,roughness:1})
+];
+
+const bushCount=260;
+const bushInstances=[];
+
+for(let m=0;m<bushMats.length;m++){
+ const mesh=new THREE.InstancedMesh(
+  bushGeo,bushMats[m],bushCount
+ );
+ mesh.frustumCulled=false;
+ bushInstances.push(mesh);
+ scene.add(mesh);
+}
+
+const dummy=new THREE.Object3D();
+
+for(let i=0;i<bushCount;i++){
+ const x=(Math.random()-.5)*120;
+ const z=-Math.random()*165;
+ const scale=.35+Math.random()*.8;
+
+ dummy.position.set(x,scale*.45,z);
+ dummy.rotation.set(
+  Math.random()*.4,
+  Math.random()*Math.PI,
+  Math.random()*.4
+ );
+ dummy.scale.set(
+  scale*1.4,
+  scale,
+  scale*1.2
+ );
+ dummy.updateMatrix();
+
+ bushInstances[Math.floor(Math.random()*bushInstances.length)]
+  .setMatrixAt(i,dummy.matrix);
+}
+
+for(const mesh of bushInstances){
+ mesh.instanceMatrix.needsUpdate=true;
+}
+
+/* GRASS */
+const grassGeo=new THREE.ConeGeometry(.075,.65,3);
+const grassMats=[
+ new THREE.MeshStandardMaterial({color:0x617b3b,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x78894a,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x455f32,roughness:1})
+];
+
+const grassCount=1200;
+const grassMeshes=grassMats.map(mat=>{
+ const mesh=new THREE.InstancedMesh(grassGeo,mat,grassCount);
+ mesh.frustumCulled=false;
+ scene.add(mesh);
+ return mesh;
+});
+
+for(let i=0;i<grassCount;i++){
+ let x=(Math.random()-.5)*125;
+ let z=-Math.random()*165;
+
+ // Leave the main trail relatively clear
+ if(Math.abs(x)<4)continue;
+
+ dummy.position.set(x,.28,z);
+ dummy.rotation.set(
+  (Math.random()-.5)*.3,
+  Math.random()*Math.PI,
+  (Math.random()-.5)*.3
+ );
+ const s=.55+Math.random()*.8;
+ dummy.scale.set(s,s,s);
+ dummy.updateMatrix();
+
+ grassMeshes[Math.floor(Math.random()*grassMeshes.length)]
+  .setMatrixAt(i,dummy.matrix);
+}
+
+for(const mesh of grassMeshes){
+ mesh.instanceMatrix.needsUpdate=true;
+}
+
+/* FALLEN LOGS */
+const logMat=new THREE.MeshStandardMaterial({
+ color:0x493421,roughness:1
+});
+const logEndMat=new THREE.MeshStandardMaterial({
+ color:0x806044,roughness:1
+});
+
+for(let i=0;i<22;i++){
+ const log=new THREE.Group();
+ const length=2+Math.random()*4;
+
+ const body=new THREE.Mesh(
+  new THREE.CylinderGeometry(.22,.28,length,8),
+  logMat
+ );
+ body.rotation.z=Math.PI/2;
+ log.add(body);
+
+ const end1=new THREE.Mesh(
+  new THREE.CylinderGeometry(.23,.23,.04,8),
+  logEndMat
+ );
+ end1.rotation.z=Math.PI/2;
+ end1.position.x=length/2;
+ log.add(end1);
+
+ const end2=end1.clone();
+ end2.position.x=-length/2;
+ log.add(end2);
+
+ log.position.set(
+  (Math.random()-.5)*110,
+  .3,
+  -Math.random()*155
+ );
+ log.rotation.y=Math.random()*Math.PI;
+ scene.add(log);
 }
 
 /* DEER */
@@ -177,26 +364,44 @@ function part(group,geometry,material,x,y,z){
 function makeDeer(x,z){
  const deer=new THREE.Group();
 
- const body=part(deer,new THREE.SphereGeometry(.65,14,12),deerBrown,0,1.2,0);
+ const body=part(
+  deer,new THREE.SphereGeometry(.65,14,12),
+  deerBrown,0,1.2,0
+ );
  body.scale.set(1.45,.8,.7);
 
- part(deer,new THREE.SphereGeometry(.27,12,10),deerBrown,.78,1.85,0);
+ part(
+  deer,new THREE.SphereGeometry(.27,12,10),
+  deerBrown,.78,1.85,0
+ );
 
- const neck=part(deer,new THREE.CylinderGeometry(.17,.25,.85,10),deerBrown,.63,1.65,0);
+ const neck=part(
+  deer,new THREE.CylinderGeometry(.17,.25,.85,10),
+  deerBrown,.63,1.65,0
+ );
  neck.rotation.z=-.42;
 
- part(deer,new THREE.SphereGeometry(.12,10,8),deerLight,.99,1.8,.12);
+ part(
+  deer,new THREE.SphereGeometry(.12,10,8),
+  deerLight,.99,1.8,.12
+ );
 
  for(const lx of [-.48,.42]){
   for(const lz of [-.25,.25]){
-   const leg=part(deer,new THREE.CylinderGeometry(.055,.075,.85,7),deerDark,lx,.52,lz);
+   const leg=part(
+    deer,new THREE.CylinderGeometry(.055,.075,.85,7),
+    deerDark,lx,.52,lz
+   );
    deer.userData.legs=deer.userData.legs||[];
    deer.userData.legs.push(leg);
   }
  }
 
  for(const side of [-1,1]){
-  const ear=part(deer,new THREE.SphereGeometry(.09,8,8),deerBrown,.82,2.08,side*.22);
+  const ear=part(
+   deer,new THREE.SphereGeometry(.09,8,8),
+   deerBrown,.82,2.08,side*.22
+  );
   ear.scale.set(.5,.25,1.7);
  }
 
@@ -218,24 +423,34 @@ makeDeer(-20,-110);
 
 /* RIFLE */
 const rifle=new THREE.Group();
-const gunMetal=new THREE.MeshStandardMaterial({color:0x252a27,metalness:.65,roughness:.4});
+const gunMetal=new THREE.MeshStandardMaterial({
+ color:0x252a27,metalness:.65,roughness:.4
+});
 const stockMat=new THREE.MeshStandardMaterial({color:0x65452d});
 
-const stock=new THREE.Mesh(new THREE.BoxGeometry(.16,.19,.55),stockMat);
+const stock=new THREE.Mesh(
+ new THREE.BoxGeometry(.16,.19,.55),stockMat
+);
 stock.position.set(0,0,-.25);
 rifle.add(stock);
 
-const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.85,10),gunMetal);
+const barrel=new THREE.Mesh(
+ new THREE.CylinderGeometry(.035,.045,.85,10),gunMetal
+);
 barrel.rotation.x=Math.PI/2;
 barrel.position.set(0,.045,-.83);
 rifle.add(barrel);
 
-const scope=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.34,12),gunMetal);
+const scope=new THREE.Mesh(
+ new THREE.CylinderGeometry(.065,.065,.34,12),gunMetal
+);
 scope.rotation.x=Math.PI/2;
 scope.position.set(0,.16,-.47);
 rifle.add(scope);
 
-const grip=new THREE.Mesh(new THREE.BoxGeometry(.11,.24,.15),stockMat);
+const grip=new THREE.Mesh(
+ new THREE.BoxGeometry(.11,.24,.15),stockMat
+);
 grip.position.set(0,-.18,-.15);
 rifle.add(grip);
 
@@ -258,12 +473,17 @@ window.addEventListener("keydown",e=>{
  if(e.key.toLowerCase()==="e")harvest();
  if(e.key.toLowerCase()==="f")callDeer();
 });
-window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+window.addEventListener("keyup",e=>{
+ keys[e.key.toLowerCase()]=false;
+});
 
 renderer.domElement.addEventListener("click",()=>{
  if(document.pointerLockElement!==renderer.domElement){
   renderer.domElement.requestPointerLock?.();
- }else shoot();
+ }else{
+  shoot();
+ }
 });
 
 window.addEventListener("mousemove",e=>{
@@ -283,18 +503,15 @@ function deadzone(v){
 
 function getController(dt){
  const pads=navigator.getGamepads?navigator.getGamepads():[];
-
  let forward=0;
  let strafe=0;
 
  for(const pad of pads){
   if(!pad||!pad.connected)continue;
 
-  // Xbox left stick: forward/back and left/right
   strafe=deadzone(pad.axes[0]||0);
   forward=-deadzone(pad.axes[1]||0);
 
-  // Xbox right stick: camera rotation
   const lookX=deadzone(pad.axes[2]||0);
   const lookY=deadzone(pad.axes[3]||0);
 
@@ -317,7 +534,6 @@ function getController(dt){
 
 function movePlayer(dt){
  const input=getController(dt);
-
  let forward=input.forward;
  let strafe=input.strafe;
 
@@ -326,18 +542,14 @@ function movePlayer(dt){
  if(keys.a||keys.arrowleft)strafe=-1;
  if(keys.d||keys.arrowright)strafe=1;
 
- // Build movement using camera direction.
- // Camera faces local negative Z in Three.js.
  const forwardX=-Math.sin(yaw);
  const forwardZ=-Math.cos(yaw);
-
  const rightX=Math.cos(yaw);
  const rightZ=-Math.sin(yaw);
 
  let moveX=forwardX*forward+rightX*strafe;
  let moveZ=forwardZ*forward+rightZ*strafe;
 
- // Prevent diagonal movement from being faster.
  const length=Math.hypot(moveX,moveZ);
  if(length>1){
   moveX/=length;
@@ -345,7 +557,6 @@ function movePlayer(dt){
  }
 
  const speed=keys.shift?9:6;
-
  camera.position.x+=moveX*speed*dt;
  camera.position.z+=moveZ*speed*dt;
  camera.position.y=1.7;
@@ -404,7 +615,10 @@ function shoot(){
 
  if(hits.length){
   let obj=hits[0].object;
-  while(obj.parent&&!deerList.includes(obj.parent))obj=obj.parent;
+  while(obj.parent&&!deerList.includes(obj.parent)){
+   obj=obj.parent;
+  }
+
   const deer=deerList.find(d=>d===obj.parent||d===obj);
 
   if(deer&&deer.userData.alive){
@@ -415,15 +629,18 @@ function shoot(){
    return;
   }
  }
+
  showMessage("Shot fired. Check your surroundings.");
 }
 
 function harvest(){
  if(!availableHarvest)return;
+
  if(camera.position.distanceTo(availableHarvest.position)>5){
   showMessage("Move closer to harvest this deer.");
   return;
  }
+
  availableHarvest.visible=false;
  availableHarvest.userData.down=false;
  availableHarvest=null;
@@ -459,14 +676,17 @@ function updateDeer(dt,time){
    deer.position.z+=dz/length*deer.userData.speed*dt;
    deer.rotation.y=Math.atan2(dx,dz);
   }else{
-   deer.position.x=deer.userData.homeX+Math.sin(time*.00035+deer.userData.phase)*.8;
-   deer.position.z=deer.userData.homeZ+Math.cos(time*.0003+deer.userData.phase)*.6;
+   deer.position.x=deer.userData.homeX+
+    Math.sin(time*.00035+deer.userData.phase)*.8;
+   deer.position.z=deer.userData.homeZ+
+    Math.cos(time*.0003+deer.userData.phase)*.6;
   }
 
   if(deer.userData.legs){
    const swing=Math.sin(time*.009)*.18;
    deer.userData.legs.forEach((leg,i)=>{
-    leg.rotation.z=deer.userData.speed>0?(i%2===0?swing:-swing):0;
+    leg.rotation.z=deer.userData.speed>0?
+     (i%2===0?swing:-swing):0;
    });
   }
  }
@@ -476,7 +696,9 @@ function updateDeer(dt,time){
 function updateDay(time){
  const cycle=(time/180000)%1;
  const sunHeight=Math.sin(cycle*Math.PI*2);
- const daylight=THREE.MathUtils.clamp(.35+sunHeight*.65,.12,1);
+ const daylight=THREE.MathUtils.clamp(
+  .35+sunHeight*.65,.12,1
+ );
 
  sunlight.intensity=.3+daylight*2;
 
@@ -485,20 +707,22 @@ function updateDay(time){
   .15+.43*daylight,
   .16+.48*daylight
  );
+
  scene.fog.color.copy(sky);
  scene.background.copy(sky);
 
  document.getElementById("clock").textContent=
- sunHeight>.25?"DAYLIGHT":sunHeight>-.25?"SUNRISE / SUNSET":"NIGHTFALL";
+  sunHeight>.25?"DAYLIGHT":
+  sunHeight>-.25?"SUNRISE / SUNSET":"NIGHTFALL";
 
  document.getElementById("weather").textContent=
- daylight>.6?"CLEAR WEATHER":"LOW LIGHT";
+  daylight>.6?"CLEAR WEATHER":"LOW LIGHT";
 }
 
 function updateWind(time){
  const directions=["N","NE","E","SE","S","SW","W","NW"];
  document.getElementById("wind").textContent=
- "WIND: "+directions[Math.floor(time/15000)%8];
+  "WIND: "+directions[Math.floor(time/15000)%8];
 }
 
 /* GAME LOOP */
@@ -506,6 +730,7 @@ let lastTime=0;
 
 function animate(time){
  requestAnimationFrame(animate);
+
  const dt=Math.min((time-lastTime)/1000||0,.05);
  lastTime=time;
 
@@ -517,12 +742,17 @@ function animate(time){
  recoil=Math.max(0,recoil-dt*.5);
  rifle.position.z=-.55+recoil;
 
- if(messageTime>0)messageTime-=dt;
- else document.getElementById("message").textContent=
- "Explore, observe wildlife, and hunt responsibly.";
+ if(messageTime>0){
+  messageTime-=dt;
+ }else{
+  document.getElementById("message").textContent=
+   "Explore, observe wildlife, and hunt responsibly.";
+ }
 
- if(availableHarvest&&camera.position.distanceTo(availableHarvest.position)<5){
-  document.getElementById("message").textContent="PRESS A OR E TO HARVEST";
+ if(availableHarvest&&
+    camera.position.distanceTo(availableHarvest.position)<5){
+  document.getElementById("message").textContent=
+   "PRESS A OR E TO HARVEST";
  }
 
  renderer.render(scene,camera);
@@ -539,11 +769,12 @@ requestAnimationFrame(animate);
 
 setTimeout(()=>{
  document.getElementById("loading").style.display="none";
- showMessage("Welcome to the wilderness. Good hunting.");
-},900);
+ showMessage("Welcome to the upgraded Northern Woods!");
+},1200);
 
-} catch(err){
- document.getElementById("loadtext").textContent="The game could not start.";
+}catch(err){
+ document.getElementById("loadtext").textContent=
+  "The game could not start.";
  const box=document.getElementById("error");
  box.style.display="block";
  box.textContent=err.stack||err.message;
