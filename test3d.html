@@ -1,11 +1,309 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WILDERNESS - 3D TEST</title>
 
-\<!DOCTYPE html>
+<style>
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #18251c;
+  color: white;
+  font-family: Arial, sans-serif;
+}
 
-\<html lang="en"> \<head> \<meta charset="UTF-8"> \<meta name="viewport" content="width=device-width, initial-scale=1"> \<title>Wilderness - 3D Engine Test\</title> \<style> html,body {   margin:0;   width:100%;   height:100%;   overflow\:hidden;   background:#101a16;   color\:white;   font-family\:Arial,sans-serif; } canvas {display\:block;width:100%;height:100%} #panel {   position\:fixed;top:15px;left:15px;   padding:14px;background:#101a16dd;   border:1px solid #a6a080;border-radius:6px;   line-height:1.6;font-size:13px;   pointer-events\:none; } #message {   color:#b8d9a5;font-weight\:bold; } \</style> \</head> \<body> \<div id="panel">   \<strong>WILDERNESS: THE HUNT\</strong>\<br>   3D ENGINE COMPATIBILITY TEST\<br>   \<span id="message">Loading Three.js...\</span>\<br>   LEFT STICK: MOVE\<br>   RIGHT STICK: LOOK \</div>
+canvas {
+  display: block;
+}
 
-\<script type="importmap"> {   "imports": {     "three": "[https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js](https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js)"   } } \</script>
+#hud {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  padding: 12px;
+  background: rgba(0,0,0,0.65);
+  border: 1px solid #c5b98c;
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1.7;
+  pointer-events: none;
+  z-index: 2;
+}
 
-\<script type="module"> const status = document.getElementById("message");  try {   const THREE = await import("three");    const scene = new THREE.Scene();   scene.background = new THREE.Color(0x8da8ae);   scene.fog = new THREE.Fog(0x8da8ae, 35, 110);    const camera = new THREE.PerspectiveCamera(     70, window\.innerWidth / window\.innerHeight, 0.1, 200   );   camera.position.set(0, 2.2, 8);   camera.lookAt(0, 1, 0);    const renderer = new THREE.WebGLRenderer({     antialias: false,     powerPreference: "default"   });    renderer.setPixelRatio(     Math.min(window\.devicePixelRatio || 1, 1.25)   );   renderer.setSize(window\.innerWidth, window\.innerHeight);   renderer.outputColorSpace = THREE.SRGBColorSpace;   document.body.appendChild(renderer.domElement);    // Lighting   scene.add(new THREE.HemisphereLight(0xddeeff, 0x52613b, 2));    const sunlight = new THREE.DirectionalLight(0xffedcf, 2);   sunlight.position.set(-10, 20, 10);   scene.add(sunlight);    // Forest floor   const ground = new THREE.Mesh(     new THREE.PlaneGeometry(200, 200),     new THREE.MeshStandardMaterial({color:0x49633a})   );   ground.rotation.x = -Math.PI / 2;   ground.position.y = -0.05;   scene.add(ground);    // Dirt trail   const trail = new THREE.Mesh(     new THREE.PlaneGeometry(5, 100),     new THREE.MeshStandardMaterial({color:0x887557})   );   trail.rotation.x = -Math.PI / 2;   trail.position.set(0, 0.01, -25);   scene.add(trail);    // Trees   function makeTree(x,z,size) {     const trunk = new THREE.Mesh(       new THREE.CylinderGeometry(0.18,0.3,2.5,7),       new THREE.MeshStandardMaterial({color:0x60402a})     );     trunk.position.set(x,1.25,z);     scene.add(trunk);      const leaves = new THREE.Mesh(       new THREE.ConeGeometry(1.35,4,7),       new THREE.MeshStandardMaterial({color:0x285034})     );     leaves.position.set(x,3.7,z);     leaves.scale.set(size,size,size);     scene.add(leaves);   }    for(let i=0;i<75;i++) {     const side = Math.random()<0.5 ? -1:1;     makeTree(       side\*(5+Math.random()\*22),       -Math.random()\*85,       0.8+Math.random()\*0.6     );   }    // A visible 3D test object   const cube = new THREE.Mesh(     new THREE.BoxGeometry(1.5,1.5,1.5),     new THREE.MeshStandardMaterial({color:0xc49a54,roughness:0.5})   );   cube.position.set(0,1.1,0);   scene.add(cube);    // Test animal placeholder: a clearly visible 3D deer-like body   const body = new THREE.Mesh(     new THREE.SphereGeometry(0.7,16,12),     new THREE.MeshStandardMaterial({color:0x805333})   );   body.scale.set(1.5,0.75,0.7);   body.position.set(4,1.1,-9);   scene.add(body);    const head = new THREE.Mesh(     new THREE.SphereGeometry(0.3,12,10),     new THREE.MeshStandardMaterial({color:0x805333})   );   head.position.set(5,1.65,-9);   scene.add(head);    status.textContent = "3D ENGINE LOADED SUCCESSFULLY";    let yaw = 0;   let move = 0;   let side = 0;    function animate() {     requestAnimationFrame(animate);      cube.rotation.y += 0.008;     cube.rotation.x += 0.003;      const pads = navigator.getGamepads       ? navigator.getGamepads() : [];      for(const pad of pads) {       if(!pad || !pad.connected) continue;        side = Math.abs(pad.axes[0]) > 0.15         ? pad.axes[0] : 0;       move = Math.abs(pad.axes[1]) > 0.15         ? pad.axes[1] : 0;        yaw -= (pad.axes[2] || 0) \* 0.025;       break;     }      camera.rotation.y = yaw;     camera.position.x += side \* 0.08;     camera.position.z += move \* 0.08;      renderer.render(scene,camera);   }    animate();    window\.addEventListener("resize",()=>{     camera.aspect=window\.innerWidth/window\.innerHeight;     camera.updateProjectionMatrix();     renderer.setSize(window\.innerWidth,window\.innerHeight);   });  } catch(error) {   status.textContent = "3D ERROR: " + error.message;   console.error(error); } \</script>
+#status {
+  color: #b9f39c;
+  font-weight: bold;
+}
 
-\</body> \</html>
+#error {
+  display: none;
+  position: fixed;
+  inset: 10px;
+  z-index: 5;
+  background: #241414;
+  color: white;
+  padding: 20px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+</style>
+</head>
+
+<body>
+
+<div id="hud">
+  <strong>WILDERNESS: THE HUNT</strong><br>
+  THREE-DIMENSIONAL ENGINE TEST<br>
+  <span id="status">Loading 3D world...</span><br>
+  LEFT STICK: MOVE<br>
+  RIGHT STICK: LOOK
+</div>
+
+<div id="error"></div>
+
+<script type="module">
+import * as THREE from
+  'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js';
+
+try {
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x91b5c5);
+  scene.fog = new THREE.Fog(0x91b5c5, 35, 130);
+
+  const camera = new THREE.PerspectiveCamera(
+    70,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    300
+  );
+
+  camera.position.set(0, 2, 9);
+  camera.lookAt(0, 1, 0);
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias: false,
+    powerPreference: "default"
+  });
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio || 1, 1.25)
+  );
+
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  document.body.appendChild(renderer.domElement);
+
+  // Lighting
+  scene.add(
+    new THREE.HemisphereLight(0xddeeff, 0x455332, 2.2)
+  );
+
+  const sun = new THREE.DirectionalLight(0xffe6bd, 2.5);
+  sun.position.set(-20, 35, 15);
+  scene.add(sun);
+
+  // Ground
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(250, 250),
+    new THREE.MeshStandardMaterial({
+      color: 0x526b3b,
+      roughness: 1
+    })
+  );
+
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.1;
+  scene.add(ground);
+
+  // Dirt trail
+  const trail = new THREE.Mesh(
+    new THREE.PlaneGeometry(7, 180),
+    new THREE.MeshStandardMaterial({
+      color: 0x927b55,
+      roughness: 1
+    })
+  );
+
+  trail.rotation.x = -Math.PI / 2;
+  trail.position.set(0, 0.01, -35);
+  scene.add(trail);
+
+  // Trees
+  function createTree(x, z, size) {
+
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.2, 0.32, 3, 8),
+      new THREE.MeshStandardMaterial({ color: 0x60402a })
+    );
+
+    trunk.position.set(x, 1.5, z);
+    trunk.scale.set(size, size, size);
+    scene.add(trunk);
+
+    const leaves = new THREE.Mesh(
+      new THREE.ConeGeometry(1.8, 4.5, 8),
+      new THREE.MeshStandardMaterial({
+        color: 0x244b2c,
+        roughness: 1
+      })
+    );
+
+    leaves.position.set(x, 4.2 * size, z);
+    leaves.scale.set(size, size, size);
+    scene.add(leaves);
+  }
+
+  for (let i = 0; i < 100; i++) {
+
+    const side = Math.random() < 0.5 ? -1 : 1;
+
+    createTree(
+      side * (6 + Math.random() * 35),
+      -Math.random() * 110,
+      0.8 + Math.random() * 0.7
+    );
+  }
+
+  // Rotating gold cube
+  const cube = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 1.5, 1.5),
+    new THREE.MeshStandardMaterial({
+      color: 0xd9a94f,
+      roughness: 0.4
+    })
+  );
+
+  cube.position.set(0, 1.2, -4);
+  scene.add(cube);
+
+  // Simple 3D deer
+  const deer = new THREE.Group();
+
+  const brown = new THREE.MeshStandardMaterial({
+    color: 0x80502e,
+    roughness: 1
+  });
+
+  function deerPart(geometry, material, x, y, z) {
+    const part = new THREE.Mesh(geometry, material);
+    part.position.set(x, y, z);
+    deer.add(part);
+    return part;
+  }
+
+  deerPart(
+    new THREE.SphereGeometry(0.65, 16, 12),
+    brown, 0, 1.15, 0
+  ).scale.set(1.5, 0.8, 0.7);
+
+  deerPart(
+    new THREE.CylinderGeometry(0.17, 0.24, 0.85, 10),
+    brown, 0.65, 1.65, 0
+  ).rotation.z = -0.45;
+
+  deerPart(
+    new THREE.SphereGeometry(0.25, 12, 10),
+    brown, 0.95, 2.05, 0
+  );
+
+  const dark = new THREE.MeshStandardMaterial({
+    color: 0x34251b
+  });
+
+  for (let x of [-0.55, 0.45]) {
+    for (let z of [-0.25, 0.25]) {
+      deerPart(
+        new THREE.CylinderGeometry(0.045, 0.07, 0.85, 7),
+        dark, x, 0.48, z
+      );
+    }
+  }
+
+  deer.position.set(5, 0, -13);
+  scene.add(deer);
+
+  // Camera movement
+  let yaw = 0;
+  let pitch = 0;
+  let lastTime = 0;
+
+  function animate(time) {
+
+    requestAnimationFrame(animate);
+
+    const dt = Math.min((time - lastTime) / 1000 || 0, 0.05);
+    lastTime = time;
+
+    cube.rotation.y += dt;
+    cube.rotation.x += dt * 0.4;
+
+    deer.position.x += Math.sin(time * 0.0005) * dt * 0.5;
+
+    const pads = navigator.getGamepads
+      ? navigator.getGamepads()
+      : [];
+
+    for (const pad of pads) {
+
+      if (!pad || !pad.connected) continue;
+
+      const deadzone = v => Math.abs(v) < 0.15 ? 0 : v;
+
+      const moveSide = deadzone(pad.axes[0] || 0);
+      const moveForward = deadzone(pad.axes[1] || 0);
+      const lookSide = deadzone(pad.axes[2] || 0);
+      const lookUp = deadzone(pad.axes[3] || 0);
+
+      yaw -= lookSide * dt * 2;
+      pitch -= lookUp * dt * 1.5;
+      pitch = THREE.MathUtils.clamp(pitch, -0.8, 0.8);
+
+      camera.position.x +=
+        (Math.sin(yaw) * -moveForward +
+         Math.cos(yaw) * moveSide) * dt * 7;
+
+      camera.position.z +=
+        (Math.cos(yaw) * -moveForward -
+         Math.sin(yaw) * moveSide) * dt * 7;
+
+      break;
+    }
+
+    camera.rotation.order = "YXZ";
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+
+    renderer.render(scene, camera);
+  }
+
+  document.getElementById("status").textContent =
+    "3D WORLD LOADED SUCCESSFULLY";
+
+  requestAnimationFrame(animate);
+
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+} catch (err) {
+
+  const box = document.getElementById("error");
+  box.style.display = "block";
+  box.textContent = "3D ENGINE ERROR:\n" + err.message;
+
+  document.getElementById("status").textContent =
+    "ENGINE FAILED TO START";
+}
+</script>
+
+</body>
+</html>
