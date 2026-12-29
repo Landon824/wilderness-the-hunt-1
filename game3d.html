@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>WILDERNESS: THE HUNT v0.8.0</title>
+<title>WILDERNESS: THE HUNT v0.8.1</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;color:white;font-family:Arial,sans-serif}
@@ -55,7 +55,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;col
 <div id="hud">
  <div id="top">
   <div id="brand">WILDERNESS</div>
-  <div>THE HUNT · v0.8.0</div>
+  <div>THE HUNT · v0.8.1</div>
   <div id="fps">FPS: --</div>
   <div id="wind">WIND: --</div>
   <div id="clock">TIME: 08:00</div>
@@ -76,7 +76,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;col
 
 <div id="start" class="screen" style="display:flex">
  <div class="panel">
-  <h1>WILDERNESS</h1><p>THE HUNT · v0.8.0</p>
+  <h1>WILDERNESS</h1><p>THE HUNT · v0.8.1</p>
   <p>A living wilderness. Animals grow, weather changes, and every harvest becomes part of your hunting history.</p>
   <p class="small" id="saveMessage">Checking hunting database...</p>
   <div class="menuButtons">
@@ -170,7 +170,6 @@ let animals=[],keys={},previousButtons=[],mouseDown=false,mouseAim=false,aiming=
 let fpsFrames=0,fpsElapsed=0,weatherName='CLEAR',weatherType='none',weatherTimer=0,windSpeed=5,windDirection='SW';
 let weatherParticles=null,bloodMarks=[],mapDecor=[],lastShotQuality='Unknown',records=[],spawnQueue=[];
 let saveTimer=0,lastSave=0,nightVision=false,scopeLevel=4,suppressor=false,gunFinish='standard';
-let basePlayerY=0;
 const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0),dummy=new THREE.Object3D();
 
 const guns={
@@ -223,7 +222,7 @@ function saveWorld(force=false){
  worldData.weather={name:weatherName,type:weatherType,remaining:weatherTimer,wind:windSpeed,direction:windDirection};
  worldData.animals=animals.map(a=>({id:a.id,type:a.type,x:a.group.position.x,z:a.group.position.z,direction:a.direction,ageDays:a.ageDays,age:a.age,quality:a.quality,weight:a.weight,antlerSize:a.antlerSize,tines:a.tines,alive:a.alive,dead:a.dead,injured:a.injured,bleedout:a.bleedout,natural:a.natural,sex:a.sex,health:a.health}));
  $('saveStatus').textContent='SAVE: SAVING';
- if(db)dbWrite(worldData).then(()=>$('saveStatus').textContent='SAVE: SAVED').catch(()=>{$('saveStatus').textContent='SAVE: ERROR';});
+ if(db)dbWrite(worldData).then(()=>$('saveStatus').textContent='SAVE: SAVED').catch(()=>$('saveStatus').textContent='SAVE: ERROR');
  else{try{localStorage.setItem('wildernessSave',JSON.stringify(worldData));$('saveStatus').textContent='SAVE: SAVED';}catch(e){$('saveStatus').textContent='SAVE: ERROR';}}
 }
 function ageStage(type,days){
@@ -257,7 +256,7 @@ async function initializeSave(){
  try{
   await openDB();const saved=await dbRead();
   if(saved){loadWorld(saved);$('saveMessage').textContent='Saved hunting world found. Last saved '+new Date(saved.saved).toLocaleString();}
-  else{$('saveMessage').textContent='No saved world yet. Start a new hunt to create one.';}
+  else $('saveMessage').textContent='No saved world yet. Start a new hunt to create one.';
   saveReady=true;$('continueButton').disabled=!saved;$('continueButton').style.opacity=saved?1:.45;
  }catch(e){
   $('saveMessage').textContent='Using browser backup storage where available.';
@@ -334,41 +333,78 @@ const hoofMat=new THREE.MeshStandardMaterial({color:0x211b16});
 const bloodMat=new THREE.MeshStandardMaterial({color:0x570808,roughness:1});
 const bloodGeo=new THREE.SphereGeometry(1,7,5);
 const antlerMat=new THREE.MeshStandardMaterial({color:0xb5a27f,roughness:1});
+
+/* FIXED TERRAIN COORDINATES */
 function terrainHeight(x,z){
  let h=Math.sin(x*.027)*1.15+Math.cos(z*.031)*1.05+Math.sin((x+z)*.018)*1.3;
  h+=Math.sin(x*.075+z*.03)*.28;
  if(selectedMap==='snow')h*=1.15;
  if(selectedMap==='desert')h=Math.abs(h)*1.25+Math.sin(z*.013)*.8;
  if(selectedMap==='river')h*=.75;
- if(Math.abs(x)<3&&Math.abs(z)<110)h*=.35;
+ if(Math.abs(x)<5.1&&Math.abs(z)<110)h=0;
  return h;
 }
 function createTerrain(){
- const geo=new THREE.PlaneGeometry(500,500,120,120),p=geo.attributes.position;
- for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getY(i);p.setZ(i,terrainHeight(x,z));}
+ const geo=new THREE.PlaneGeometry(500,500,120,120);
+ const p=geo.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i);
+  const worldZ=-p.getY(i);
+  p.setZ(i,terrainHeight(x,worldZ));
+ }
  geo.computeVertexNormals();
- ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x526c3e,roughness:1}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+ ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x526c3e,roughness:1}));
+ ground.rotation.x=-Math.PI/2;
+ scene.add(ground);
 }
 function instances(geo,mat,count){const m=new THREE.InstancedMesh(geo,mat,count);m.instanceMatrix.setUsage(THREE.StaticDrawUsage);scene.add(m);return m;}
 let treeTrunks,treeTops,bushes,grass,rocks;
+
+/* FIXED FOREST OBJECT HEIGHTS */
 function createForest(){
  treeTrunks=instances(new THREE.CylinderGeometry(.22,.38,5.5,5),new THREE.MeshStandardMaterial({color:0x55402b}),150);
  treeTops=instances(new THREE.ConeGeometry(2.4,7,6),new THREE.MeshStandardMaterial({color:0x254b32}),150);
  bushes=instances(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x3d6339}),110);
  grass=instances(new THREE.ConeGeometry(.09,.65,3),new THREE.MeshStandardMaterial({color:0x82934b}),600);
  rocks=instances(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x696b5c}),60);
+
  for(let i=0;i<150;i++){
-  let x=rand(-135,135),z=rand(-145,145);if(Math.abs(x)<8&&Math.abs(z)<100)x+=16;
+  let x=rand(-135,135),z=rand(-145,145);
+  if(Math.abs(x)<8&&Math.abs(z)<100)x+=16;
   const y=terrainHeight(x,z),s=rand(.7,1.4);
-  dummy.position.set(x,y+2.5*s,z);dummy.scale.set(s,s,s);dummy.rotation.set(0,rand(0,6),0);dummy.updateMatrix();treeTrunks.setMatrixAt(i,dummy.matrix);
-  dummy.position.set(x,y+6*s,z);dummy.updateMatrix();treeTops.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(x,y+2.75*s,z);
+  dummy.scale.set(s,s,s);dummy.rotation.set(0,rand(0,6),0);
+  dummy.updateMatrix();treeTrunks.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(x,y+6.25*s,z);
+  dummy.updateMatrix();treeTops.setMatrixAt(i,dummy.matrix);
  }
- for(let i=0;i<110;i++){const x=rand(-125,125),z=rand(-140,140),s=rand(.5,1.2);dummy.position.set(x,terrainHeight(x,z)+.5*s,z);dummy.scale.set(s,s*.7,s);dummy.rotation.set(0,rand(0,6),0);dummy.updateMatrix();bushes.setMatrixAt(i,dummy.matrix);}
- for(let i=0;i<600;i++){const x=rand(-120,120),z=rand(-130,130),s=rand(.5,1.3);dummy.position.set(x,terrainHeight(x,z)+.25,z);dummy.scale.set(s,s,s);dummy.rotation.set(0,rand(0,6),0);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);}
- for(let i=0;i<60;i++){const x=rand(-120,120),z=rand(-130,130),s=rand(.4,1.4);dummy.position.set(x,terrainHeight(x,z)+s*.35,z);dummy.scale.set(s,s*.7,s);dummy.rotation.set(rand(0,3),rand(0,6),0);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);}
+ for(let i=0;i<110;i++){
+  const x=rand(-125,125),z=rand(-140,140),s=rand(.5,1.2);
+  dummy.position.set(x,terrainHeight(x,z)+.7*s,z);
+  dummy.scale.set(s,s*.7,s);dummy.rotation.set(0,rand(0,6),0);
+  dummy.updateMatrix();bushes.setMatrixAt(i,dummy.matrix);
+ }
+ for(let i=0;i<600;i++){
+  const x=rand(-120,120),z=rand(-130,130),s=rand(.5,1.3);
+  dummy.position.set(x,terrainHeight(x,z)+.325*s,z);
+  dummy.scale.set(s,s,s);dummy.rotation.set(0,rand(0,6),0);
+  dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
+ }
+ for(let i=0;i<60;i++){
+  const x=rand(-120,120),z=rand(-130,130),s=rand(.4,1.4);
+  dummy.position.set(x,terrainHeight(x,z)+.65*s,z);
+  dummy.scale.set(s,s*.7,s);dummy.rotation.set(rand(0,3),rand(0,6),0);
+  dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
+ }
+ treeTrunks.instanceMatrix.needsUpdate=true;
+ treeTops.instanceMatrix.needsUpdate=true;
+ bushes.instanceMatrix.needsUpdate=true;
+ grass.instanceMatrix.needsUpdate=true;
+ rocks.instanceMatrix.needsUpdate=true;
 }
 function addMapDecor(){
- for(const o of mapDecor)scene.remove(o);mapDecor=[];
+ for(const o of mapDecor)scene.remove(o);
+ mapDecor=[];
  const add=o=>{scene.add(o);mapDecor.push(o);return o;};
  if(selectedMap==='river'){
   const river=add(new THREE.Mesh(new THREE.PlaneGeometry(36,380),new THREE.MeshStandardMaterial({color:0x347d91,roughness:.2,metalness:.15})));
@@ -379,11 +415,22 @@ function addMapDecor(){
  }else if(selectedMap==='desert'){
   treeTrunks.visible=false;treeTops.visible=false;bushes.visible=false;
   const cacti=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.38,4.5,7),new THREE.MeshStandardMaterial({color:0x347347}),38);
-  for(let i=0;i<38;i++){const x=rand(-110,110),z=rand(-130,130);dummy.position.set(x,terrainHeight(x,z)+2.2,z);dummy.rotation.y=rand(0,6);dummy.scale.setScalar(rand(.7,1.3));dummy.updateMatrix();cacti.setMatrixAt(i,dummy.matrix);}
+  for(let i=0;i<38;i++){
+   const x=rand(-110,110),z=rand(-130,130),s=rand(.7,1.3);
+   dummy.position.set(x,terrainHeight(x,z)+2.25*s,z);
+   dummy.rotation.set(0,rand(0,6),0);
+   dummy.scale.setScalar(s);
+   dummy.updateMatrix();
+   cacti.setMatrixAt(i,dummy.matrix);
+  }
+  cacti.instanceMatrix.needsUpdate=true;
   add(cacti);
- }else{treeTrunks.visible=true;treeTops.visible=true;bushes.visible=true;}
+ }else{
+  treeTrunks.visible=true;treeTops.visible=true;bushes.visible=true;
+ }
  ground.material.color.set(selectedMap==='snow'?0xd8e0e2:selectedMap==='desert'?0xb18a55:0x526c3e);
- treeTops.material.color.set(selectedMap==='snow'?0x647e83:0x254b32);bushes.visible=selectedMap!=='snow'&&selectedMap!=='desert';
+ treeTops.material.color.set(selectedMap==='snow'?0x647e83:0x254b32);
+ bushes.visible=selectedMap!=='snow'&&selectedMap!=='desert';
 }
 function curvedBranch(group,points,r){
  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
@@ -393,30 +440,117 @@ function addAntlers(g,side,size,tines){
  const x=side*.13,y=2.15,z=-.69;
  const beam=[[x,y,z],[x+side*.08,y+.22*size,z-.02],[x+side*.24,y+.42*size,z-.015],[x+side*.36*size,y+.62*size,z+.01],[x+side*.43*size,y+.88*size,z+.02]];
  curvedBranch(g,beam,.038*size);
- for(let i=0;i<tines;i++){const idx=Math.min(3,Math.floor((i+1)/(tines+1)*4)),b=beam[idx];curvedBranch(g,[b,[b[0]+side*.04*size,b[1]+.09*size,b[2]-.01],[b[0]+side*(.13+.04*(i%2))*size,b[1]+(.25+.045*(i%3))*size,b[2]-.025]],.022*size);}
+ for(let i=0;i<tines;i++){
+  const idx=Math.min(3,Math.floor((i+1)/(tines+1)*4)),b=beam[idx];
+  curvedBranch(g,[b,[b[0]+side*.04*size,b[1]+.09*size,b[2]-.01],[b[0]+side*(.13+.04*(i%2))*size,b[1]+(.25+.045*(i%3))*size,b[2]-.025]],.022*size);
+ }
 }
+
+/* IMPROVED SPECIES-SPECIFIC ANIMAL MODELS */
 function makeAnimalModel(type,ageDays,antlerSize,tines){
  const g=new THREE.Group();
- const fawn=type==='FAWN',moose=type==='MOOSE',elk=type==='ELK',wolf=type==='WOLF',fox=type==='FOX',coyote=type==='COYOTE',rabbit=type==='JACKRABBIT',duck=type==='DUCK';
+ const fawn=type==='FAWN',moose=type==='MOOSE',elk=type==='ELK';
+ const wolf=type==='WOLF',fox=type==='FOX',coyote=type==='COYOTE';
+ const rabbit=type==='JACKRABBIT',duck=type==='DUCK';
  const colors={BUCK:0x91613b,DOE:0x805333,FAWN:0xb98255,'MULE DEER':0xa27b50,ELK:0x8b603b,MOOSE:0x594832,WOLF:0x77766f,FOX:0xb65e2d,COYOTE:0x9b805f,JACKRABBIT:0x9b8c76,DUCK:0x4b5946};
- const coat=new THREE.MeshStandardMaterial({color:colors[type]||0x91613b,roughness:1}),dark=new THREE.MeshStandardMaterial({color:0x493323,roughness:1}),cream=new THREE.MeshStandardMaterial({color:0xd1b58e,roughness:1});
- function ball(parent,mat,pos,size,detail=12){const m=new THREE.Mesh(new THREE.SphereGeometry(1,detail,8),mat);m.position.set(...pos);m.scale.set(...size);parent.add(m);return m;}
- const size=moose?1.35:elk?1.15:wolf?.78:fox?.62:coyote?.7:rabbit?.4:duck?.35:1;
- ball(g,coat,[0,1.16,.05],[.36,.39,.68],14);ball(g,coat,[0,1.18,-.39],[.31,.43,.34],12);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.22,.72,9),coat);neck.position.set(0,1.53,-.48);neck.rotation.x=-.48;g.add(neck);
- ball(g,coat,[0,1.91,-.76],[.145,.19,.27],12);ball(g,cream,[0,1.82,-.98],[.105,.085,.16],10);ball(g,dark,[0,1.84,-1.09],[.055,.045,.055],8);
- for(const s of [-1,1]){ball(g,eyeMat,[s*.139,1.96,-.86],[.027,.032,.025],8);const ear=ball(g,coat,[s*.22,2.03,-.65],[.075,.22,.12],8);ear.rotation.z=s*-.72;}
- if(wolf||fox||coyote)ball(g,coat,[0,1.05,.68],[.12,.13,.48],8);else ball(g,cream,[0,1.23,.69],[.17,.2,.075],8);
- const legs=[];
- for(const sx of [-.23,.23])for(const sz of [-.43,.43]){
-  const leg=new THREE.Group();leg.position.set(sx,.82,sz);g.add(leg);
-  const upper=new THREE.Mesh(new THREE.CylinderGeometry(.055,.043,.42,7),coat);upper.position.y=-.21;leg.add(upper);
-  const knee=new THREE.Group();knee.position.y=-.4;leg.add(knee);
-  const lower=new THREE.Mesh(new THREE.CylinderGeometry(.034,.024,.38,7),dark);lower.position.y=-.18;knee.add(lower);
-  const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.09,6),hoofMat);hoof.position.y=-.39;knee.add(hoof);legs.push({upper:leg,knee});
+ const coat=new THREE.MeshStandardMaterial({color:colors[type]||0x91613b,roughness:1});
+ const dark=new THREE.MeshStandardMaterial({color:0x493323,roughness:1});
+ const cream=new THREE.MeshStandardMaterial({color:0xd1b58e,roughness:1});
+ const black=new THREE.MeshStandardMaterial({color:0x171612,roughness:1});
+ const beakMat=new THREE.MeshStandardMaterial({color:0xb87932,roughness:1});
+ const feetMat=new THREE.MeshStandardMaterial({color:0x9c6330,roughness:1});
+ function ball(parent,mat,pos,size,detail=12){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,detail,8),mat);
+  m.position.set(...pos);m.scale.set(...size);parent.add(m);return m;
  }
- if(fawn){const spots=new THREE.MeshStandardMaterial({color:0xe2d0a7});for(let r=0;r<3;r++)for(let i=0;i<5;i++)ball(g,spots,[(i-2)*.105,1.34+r*.105,.05+r*.16],[.027,.022,.035],6);}
- if(['BUCK','ELK','MOOSE'].includes(type)){addAntlers(g,-1,antlerSize,tines);addAntlers(g,1,antlerSize*.96,tines);}
+ const size=moose?1.35:elk?1.15:wolf?.78:fox?.62:coyote?.7:rabbit?.4:duck?.35:1;
+ const legs=[];
+
+ if(duck){
+  ball(g,coat,[0,.48,.03],[.36,.34,.52],14);
+  ball(g,coat,[0,.7,-.31],[.2,.24,.2],12);
+  ball(g,coat,[0,.76,-.49],[.15,.15,.17],12);
+  ball(g,beakMat,[0,.7,-.65],[.13,.055,.14],8);
+  for(const s of [-1,1]){
+   ball(g,eyeMat,[s*.13,.81,-.52],[.025,.028,.025],8);
+   const wing=ball(g,dark,[s*.29,.55,.02],[.12,.2,.34],10);
+   wing.rotation.z=s*.25;
+   const leg=new THREE.Group();leg.position.set(s*.12,.27,.02);g.add(leg);
+   const shin=new THREE.Mesh(new THREE.CylinderGeometry(.025,.02,.2,6),feetMat);
+   shin.position.y=-.1;leg.add(shin);
+   const foot=new THREE.Mesh(new THREE.BoxGeometry(.12,.035,.16),feetMat);
+   foot.position.set(0,-.2,-.035);leg.add(foot);
+   legs.push({upper:leg,knee:leg});
+  }
+  const tail=ball(g,cream,[0,.59,.47],[.16,.12,.2],8);
+  tail.rotation.x=.3;
+ }else if(rabbit){
+  ball(g,coat,[0,.55,.12],[.3,.34,.45],12);
+  ball(g,cream,[0,.43,-.19],[.23,.18,.28],10);
+  ball(g,coat,[0,.73,-.27],[.23,.23,.24],12);
+  ball(g,cream,[0,.65,-.47],[.14,.1,.12],10);
+  ball(g,dark,[0,.68,-.55],[.045,.035,.04],8);
+  ball(g,cream,[0,.51,.54],[.12,.12,.12],8);
+  for(const s of [-1,1]){
+   const ear=ball(g,coat,[s*.105,.99,-.3],[.085,.34,.075],9);
+   ear.rotation.z=s*-.18;
+   const inner=ball(g,cream,[s*.105,1,-.3],[.045,.25,.035],8);
+   inner.rotation.z=s*-.18;
+   ball(g,eyeMat,[s*.205,.78,-.35],[.025,.03,.025],8);
+  }
+  for(const sx of [-.19,.19]){
+   for(const sz of [-.2,.36]){
+    const leg=new THREE.Group();
+    leg.position.set(sx,.43,sz);g.add(leg);
+    const upper=new THREE.Mesh(new THREE.CylinderGeometry(.065,.055,.25,7),coat);
+    upper.position.y=-.1;leg.add(upper);
+    const foot=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),dark);
+    foot.position.set(0,-.25,-.035);leg.add(foot);
+    legs.push({upper:leg,knee:leg});
+   }
+  }
+ }else{
+  const bodyLength=moose?1.0:elk?.82:wolf?.72:fox?.58:coyote?.65:.68;
+  const bodyHeight=moose?.48:elk?.42:.39;
+  ball(g,coat,[0,1.16,.05],[.36*size,.39*size,bodyLength],14);
+  ball(g,coat,[0,1.18,-.39],[.31*size,.43*size,.34*size],12);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105*size,.22*size,.72*size,9),coat);
+  neck.position.set(0,1.53*size,-.48*size);neck.rotation.x=-.48;g.add(neck);
+  ball(g,coat,[0,1.91*size,-.76*size],[.145*size,.19*size,.27*size],12);
+  ball(g,cream,[0,1.82*size,-.98*size],[.105*size,.085*size,.16*size],10);
+  ball(g,dark,[0,1.84*size,-1.09*size],[.055*size,.045*size,.055*size],8);
+  for(const s of [-1,1]){
+   ball(g,eyeMat,[s*.139*size,1.96*size,-.86*size],[.027*size,.032*size,.025*size],8);
+   const ear=ball(g,coat,[s*.22*size,2.03*size,-.65*size],[.075*size,.22*size,.12*size],8);
+   ear.rotation.z=s*-.72;
+  }
+  if(wolf||fox||coyote){
+   const tail=ball(g,coat,[0,1.05*size,.68*size],[.12*size,.13*size,.48*size],8);
+   tail.rotation.x=-.18;
+  }else ball(g,cream,[0,1.23*size,.69*size],[.17*size,.2*size,.075*size],8);
+
+  for(const sx of [-.23,.23])for(const sz of [-.43,.43]){
+   const leg=new THREE.Group();
+   leg.position.set(sx*size,.82*size,sz*size);g.add(leg);
+   const upper=new THREE.Mesh(new THREE.CylinderGeometry(.055*size,.043*size,.42*size,7),coat);
+   upper.position.y=-.21*size;leg.add(upper);
+   const knee=new THREE.Group();knee.position.y=-.4*size;leg.add(knee);
+   const lower=new THREE.Mesh(new THREE.CylinderGeometry(.034*size,.024*size,.38*size,7),dark);
+   lower.position.y=-.18*size;knee.add(lower);
+   const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.035*size,.045*size,.09*size,6),hoofMat);
+   hoof.position.y=-.385*size;knee.add(hoof);
+   legs.push({upper:leg,knee});
+  }
+  if(fawn){
+   const spots=new THREE.MeshStandardMaterial({color:0xe2d0a7});
+   for(let r=0;r<3;r++)for(let i=0;i<5;i++)
+    ball(g,spots,[(i-2)*.105,1.34+r*.105,.05+r*.16],[.027,.022,.035],6);
+  }
+  if(['BUCK','ELK','MOOSE'].includes(type)){
+   addAntlers(g,-1,antlerSize,tines);
+   addAntlers(g,1,antlerSize*.96,tines);
+  }
+ }
  const baseScale=size*clamp(.72+ageDays/1800,.55,1.22);
  g.scale.setScalar(baseScale);
  return {group:g,legs,baseScale};
@@ -424,7 +558,8 @@ function makeAnimalModel(type,ageDays,antlerSize,tines){
 let animalCounter=0;
 function createAnimal(type,x,z,info={}){
  const ageDays=info.ageDays??(type==='FAWN'?rand(30,150):rand(400,4500));
- const age=ageStage(type,ageDays),antlerSize=info.antlerSize??(type==='MOOSE'?rand(.9,2.1):rand(.5,1.5))*(age==='YOUNG'?.45:age==='OLDER'?1.15:1);
+ const age=ageStage(type,ageDays);
+ const antlerSize=info.antlerSize??(type==='MOOSE'?rand(.9,2.1):rand(.5,1.5))*(age==='YOUNG'?.45:age==='OLDER'?1.15:1);
  const tines=info.tines??(type==='MOOSE'?2+Math.floor(rand(0,4)):3+Math.floor(rand(0,5)));
  const model=makeAnimalModel(type,ageDays,antlerSize,tines),g=model.group;
  g.position.set(x,terrainHeight(x,z),z);scene.add(g);
@@ -656,11 +791,17 @@ function updateAnimals(dt){
   else if(dist<32){a.direction=Math.atan2(dx,dz);a.speed=dist<14?8:5.5;a.alert=1.2;}
   else{a.change-=dt;if(a.change<=0){a.direction+=(Math.random()-.5)*1.8;a.change=rand(2,7);a.speed=rand(.3,1.3);}}
   a.feedTimer-=dt;if(a.feedTimer<=0&&a.alert<=0&&dist>35){a.speed=.12;a.feedTimer=rand(4,10);}
-  a.group.position.x+=-Math.sin(a.direction)*a.speed*dt;a.group.position.z+=-Math.cos(a.direction)*a.speed*dt;
-  a.group.position.x=clamp(a.group.position.x,-230,230);a.group.position.z=clamp(a.group.position.z,-230,230);
+  a.group.position.x+=-Math.sin(a.direction)*a.speed*dt;
+  a.group.position.z+=-Math.cos(a.direction)*a.speed*dt;
+  a.group.position.x=clamp(a.group.position.x,-230,230);
+  a.group.position.z=clamp(a.group.position.z,-230,230);
   a.group.position.y=terrainHeight(a.group.position.x,a.group.position.z);
   a.group.rotation.y=a.direction;a.walkPhase+=dt*(a.speed>2?11:4);
-  for(let i=0;i<a.legs.length;i++){const swing=Math.sin(a.walkPhase+i*Math.PI*.5)*(a.speed>2?.72:.22);a.legs[i].upper.rotation.x=swing;a.legs[i].knee.rotation.x=Math.max(0,Math.sin(a.walkPhase+i*Math.PI*.5+1))*(a.speed>2?.8:.15);}
+  for(let i=0;i<a.legs.length;i++){
+   const swing=Math.sin(a.walkPhase+i*Math.PI*.5)*(a.speed>2?.72:.22);
+   a.legs[i].upper.rotation.x=swing;
+   if(a.legs[i].knee!==a.legs[i].upper)a.legs[i].knee.rotation.x=Math.max(0,Math.sin(a.walkPhase+i*Math.PI*.5+1))*(a.speed>2?.8:.15);
+  }
   if(a.injured){a.trailTimer-=dt;if(a.trailTimer<=0){addBloodDrop(a);a.trailTimer=.65;}a.bleedout-=dt;if(a.bleedout<=0){a.alive=false;a.dying=true;a.fall=0;}}
   a.callTimer-=dt;if(a.callTimer<=0&&dist>15){if(Math.random()<.45)soundAnimal(a.type);a.callTimer=rand(20,40);}
  }
@@ -732,15 +873,28 @@ function openShop(fromPause=false){
 }
 function beginHunt(useSaved=false){
  if(!worldData)worldData=newWorld(selectedMap,selectedGun);
- if(useSaved){selectedMap=worldData.map;selectedGun=worldData.gun;simTime=worldData.simTime||8;harvests=worldData.harvests||0;credits=worldData.credits??1500;records=worldData.records||[];spawnQueue=worldData.spawnQueue||[];const e=worldData.equipment||{};reserve=e.reserve??guns[selectedGun].reserve;scopeLevel=e.scopeLevel||4;suppressor=!!e.suppressor;nightVision=!!e.nightVision;gunFinish=e.gunFinish||'standard';}
- else{worldData=newWorld(selectedMap,selectedGun);harvests=0;credits=1500;records=[];spawnQueue=[];reserve=guns[selectedGun].reserve;scopeLevel=4;suppressor=false;nightVision=false;gunFinish='standard';}
+ if(useSaved){
+  selectedMap=worldData.map;selectedGun=worldData.gun;simTime=worldData.simTime||8;
+  harvests=worldData.harvests||0;credits=worldData.credits??1500;
+  records=worldData.records||[];spawnQueue=worldData.spawnQueue||[];
+  const e=worldData.equipment||{};
+  reserve=e.reserve??guns[selectedGun].reserve;scopeLevel=e.scopeLevel||4;
+  suppressor=!!e.suppressor;nightVision=!!e.nightVision;gunFinish=e.gunFinish||'standard';
+ }else{
+  worldData=newWorld(selectedMap,selectedGun);harvests=0;credits=1500;
+  records=[];spawnQueue=[];reserve=guns[selectedGun].reserve;
+  scopeLevel=4;suppressor=false;nightVision=false;gunFinish='standard';
+ }
  applyMap(selectedMap);updateGun();clearAnimals();
  if(useSaved&&worldData.animals&&worldData.animals.length){for(const a of worldData.animals)createAnimal(a.type,a.x,a.z,a);}
  else spawnInitialPopulation();
  const pos=useSaved?worldData.player:{x:0,z:8,yaw:0,pitch:0};
- camera.position.set(pos.x||0,terrainHeight(pos.x||0,pos.z??8)+1.75,pos.z??8);yaw=pos.yaw||0;pitch=pos.pitch||0;
- if(useSaved&&worldData.weather){weatherName=worldData.weather.name;weatherType=worldData.weather.type;weatherTimer=worldData.weather.remaining||100;windSpeed=worldData.weather.wind||5;windDirection=worldData.weather.direction||'SW';}
- else setWeather(true);
+ camera.position.set(pos.x||0,terrainHeight(pos.x||0,pos.z??8)+1.75,pos.z??8);
+ yaw=pos.yaw||0;pitch=pos.pitch||0;
+ if(useSaved&&worldData.weather){
+  weatherName=worldData.weather.name;weatherType=worldData.weather.type;
+  weatherTimer=worldData.weather.remaining||100;windSpeed=worldData.weather.wind||5;windDirection=worldData.weather.direction||'SW';
+ }else setWeather(true);
  $('weather').textContent='WEATHER: '+weatherName;$('wind').textContent='WIND: '+windDirection+' '+Math.round(windSpeed)+' MPH';
  $('harvests').textContent='HARVESTS: '+harvests;$('money').textContent='CREDITS: '+credits;
  makeAudio();hideScreens();running=true;paused=false;say('Your wilderness is ready. Good hunting.');clock.start();saveWorld(true);animate();
@@ -769,9 +923,12 @@ if(renderer){
  const trail=new THREE.Mesh(new THREE.PlaneGeometry(5,240),new THREE.MeshStandardMaterial({color:0x82775a,roughness:1}));
  trail.rotation.x=-Math.PI/2;trail.position.set(0,.02,0);scene.add(trail);
  water=new THREE.Mesh(new THREE.CircleGeometry(1,48),new THREE.MeshStandardMaterial({color:0x376f80,roughness:.22,metalness:.18,transparent:true,opacity:.9}));
- water.rotation.x=-Math.PI/2;water.scale.set(39,24,1);water.position.set(55,.03,-85);scene.add(water);
+ water.rotation.x=-Math.PI/2;water.scale.set(39,24,1);water.position.set(55,terrainHeight(55,-85)+.03,-85);scene.add(water);
  const mountainMat=new THREE.MeshStandardMaterial({color:0x52665c,roughness:1});
- for(let i=0;i<13;i++){const h=24+Math.random()*35,r=13+Math.random()*15,m=new THREE.Mesh(new THREE.ConeGeometry(r,h,6),mountainMat);const a=i/13*Math.PI*2;m.position.set(Math.cos(a)*205,h/2-1,Math.sin(a)*205);scene.add(m);}
+ for(let i=0;i<13;i++){
+  const h=24+Math.random()*35,r=13+Math.random()*15,m=new THREE.Mesh(new THREE.ConeGeometry(r,h,6),mountainMat);
+  const a=i/13*Math.PI*2;m.position.set(Math.cos(a)*205,h/2-1,Math.sin(a)*205);scene.add(m);
+ }
 }
 
 $('newButton').onclick=()=>{$('mapScreen').style.display='flex';$('start').style.display='none';};
@@ -789,14 +946,22 @@ $('resultsButton').onclick=showRecords;
 $('claimClose').onclick=()=>{hideScreens();running=true;paused=false;clock.start();animate();};
 $('recordsButton').onclick=showRecords;
 $('recordsClose').onclick=()=>{$('recordsScreen').style.display='none';$('start').style.display='flex';};
-$('mapGrid').querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{selectedMap=b.dataset.map;$('mapGrid').querySelectorAll('[data-map]').forEach(x=>x.classList.toggle('selected',x===b));});
+$('mapGrid').querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{
+ selectedMap=b.dataset.map;
+ $('mapGrid').querySelectorAll('[data-map]').forEach(x=>x.classList.toggle('selected',x===b));
+});
 $('gunGrid').querySelectorAll('[data-gun]').forEach(b=>b.onclick=()=>{
- selectedGun=b.dataset.gun;$('gunGrid').querySelectorAll('[data-gun]').forEach(x=>x.classList.toggle('selected',x===b));
- const g=guns[selectedGun];$('gunStats').textContent=g.capacity+'-round magazine · '+scopeLevel+'× optics · '+(g.speed>1?'quick handling':g.speed<.9?'heavy handling':'balanced handling');
+ selectedGun=b.dataset.gun;
+ $('gunGrid').querySelectorAll('[data-gun]').forEach(x=>x.classList.toggle('selected',x===b));
+ const g=guns[selectedGun];
+ $('gunStats').textContent=g.capacity+'-round magazine · '+scopeLevel+'× optics · '+(g.speed>1?'quick handling':g.speed<.9?'heavy handling':'balanced handling');
 });
 window.addEventListener('beforeunload',()=>saveWorld(true));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWorld(true);});
-window.addEventListener('resize',()=>{if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+window.addEventListener('resize',()=>{
+ if(!camera||!renderer)return;
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+});
 updateAmmo();initializeSave();
 </script>
 </body>
