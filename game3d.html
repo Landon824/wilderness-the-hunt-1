@@ -36,6 +36,12 @@ h2{color:#d0dcc4;margin:4px 0 17px}
 .choice{display:block;width:100%;text-align:left;margin:6px 0}
 hr{border:0;border-top:1px solid #596753;margin:17px 0}
 .good{color:#d4dfa9}
+.harvest-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+.harvest-stat{background:rgba(70,90,65,.25);border:1px solid #596753;padding:12px;border-radius:4px}
+.harvest-stat span{display:block;color:#aebca5;font-size:11px;margin-bottom:5px}
+.harvest-stat strong{font-size:17px;color:#e3e9d9}
+.harvest-banner{text-align:center;padding:12px;background:rgba(93,117,67,.2);border:1px solid #84947b;margin:12px 0}
+@media(max-width:480px){.harvest-grid{grid-template-columns:1fr 1fr}.screen{padding:16px}}
 </style>
 </head>
 <body>
@@ -98,10 +104,7 @@ let equippedScope="Standard",equippedFinish="Woodland",suppressor=false;
 let weather="Clear",weatherTimer=0,weatherParticles=null;
 let claimTarget=null;
 let health=100,maxHealth=100;
-let gameTime=0;
-let bloodDrops=[];
-let damageCooldown=0;
-let deathShown=false;
+let gameTime=0,bloodDrops=[],damageCooldown=0,deathShown=false;
 
 const SAVEKEY="wilderness_hunt_save_v4";
 
@@ -131,7 +134,7 @@ function updateStats(){
  $('healthText').textContent=Math.ceil(health)+" / "+maxHealth;
 }
 function menu(){
- running=false;paused=false;hud.style.display="none";overlay.style.display="flex";
+ running=false;paused=false;claimTarget=null;hud.style.display="none";overlay.style.display="flex";
  screen.innerHTML=`<h1>WILDERNESS</h1><h2>THE HUNT</h2>
  <p class="sub">A living wilderness. Your hunt starts here.</p>
  <div class="row"><button id="new">NEW HUNT</button><button id="continue">CONTINUE</button><button id="maps">SIX MAPS</button><button id="shop">HUNTING SHOP</button><button id="records">HARVEST RECORDS</button></div>
@@ -180,7 +183,7 @@ function buyEquip(n,c,backFn){
 }
 function recordsMenu(backFn){
  screen.innerHTML=`<h2>HARVEST RECORDS</h2>
- ${records.length?records.map((r,i)=>`<div class="panel" style="margin:6px 0">${i+1}. ${r.species} · ${r.weight} lb · ${r.age} · ${r.points} points · ${r.map}</div>`).join(""):"<p class='small'>No animals claimed yet.</p>"}
+ ${records.length?records.map((r,i)=>`<div class="panel" style="margin:6px 0">${i+1}. ${r.species} · ${r.gender||"Unknown"} · ${r.weight} lb · ${r.age} · ${r.points} trophy points · ${r.map}</div>`).join(""):"<p class='small'>No animals claimed yet.</p>"}
  <button id="back">BACK</button>`;
  $('back').onclick=backFn;
 }
@@ -212,7 +215,11 @@ function init(){
  const sun=new THREE.DirectionalLight(0xffe8c7,2.1);sun.position.set(-35,70,30);scene.add(sun);
  buildWeapon();
  addEventListener("resize",resize);
- addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Escape"&&running)togglePause()});
+ addEventListener("keydown",e=>{
+  keys[e.code]=true;
+  if(e.code==="Escape"&&running&&!claimTarget)togglePause();
+  if(e.code==="KeyE"&&claimTarget)closeHarvest();
+ });
  addEventListener("keyup",e=>keys[e.code]=false);
  renderer.domElement.addEventListener("click",()=>{if(running&&!paused&&!pointerLocked)renderer.domElement.requestPointerLock?.()});
  document.addEventListener("pointerlockchange",()=>pointerLocked=document.pointerLockElement===renderer.domElement);
@@ -259,7 +266,7 @@ function start(continueSave){
  health=maxHealth;deathShown=false;bloodDrops=[];
  buildWorld();
  camera.position.set(0,1.7,12);yaw=0;pitch=0;
- ammo=5;reserve=25;reloading=false;aiming=false;binoculars=false;
+ ammo=5;reserve=25;reloading=false;aiming=false;binoculars=false;claimTarget=null;
  camera.fov=75;camera.updateProjectionMatrix();
  buildWeapon();setOptic(false);
  overlay.style.display="none";hud.style.display="block";
@@ -303,40 +310,140 @@ function buildWorld(){
  }
  spawnAnimals();setWeather("Clear");weatherTimer=45+Math.random()*45;
 }
+
+/* Wildlife models: narrower torsos, shaped necks, separate legs, ears, muzzles and antlers. */
+function bone(parent,from,to,r1,r2,mat,radial=7){
+ const a=new THREE.Vector3(...from),b=new THREE.Vector3(...to),delta=new THREE.Vector3().subVectors(b,a);
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,delta.length(),radial),mat);
+ mesh.position.copy(a).add(b).multiplyScalar(.5);
+ mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+ parent.add(mesh);return mesh;
+}
+function makeLeg(parent,x,z,fur,hoof){
+ const pivot=new THREE.Group();pivot.position.set(x,.83,z);parent.add(pivot);
+ bone(pivot,[0,0,0],[0,-.39,0],.105,.07,fur,8);
+ bone(pivot,[0,-.37,0],[0,-.76,-.015],.065,.045,fur,7);
+ addMesh(pivot,new THREE.SphereGeometry(.075,8,6),hoof,[0,-.77,-.045],[1,.48,1.5]);
+ return pivot;
+}
+function makeAntlers(head,side,scale,antlerMat,species){
+ const spread=species==="Moose"?.75:species==="Elk"?.52:.39;
+ const base=[side*.13,.18,0];
+ const mainEnd=[side*(spread*.65),.72,-.02];
+ bone(head,base,mainEnd,.055*scale,.04*scale,antlerMat,7);
+ if(species==="Moose"){
+  const palm=[side*spread, .8, -.02];
+  bone(head,mainEnd,palm,.045*scale,.035*scale,antlerMat,7);
+  for(let i=0;i<4;i++){
+   const x=side*(spread+.12);
+   bone(head,[side*(spread*.65+i*.035),.67+i*.035,-.02],[x,.92+i*.13,-.02],.03*scale,.012*scale,antlerMat,6);
+  }
+  bone(head,[side*.24,.32,0],[side*.31,.58,-.01],.035*scale,.018*scale,antlerMat,6);
+ }else{
+  const points=species==="Elk"?5:3;
+  for(let i=0;i<points;i++){
+   const t=i/(points-1);
+   const start=[side*(.22+t*spread*.48),.38+t*.31,-.015];
+   const end=[side*(.3+t*spread),.62+t*.34,-.025];
+   bone(head,start,end,.033*scale,.014*scale,antlerMat,6);
+  }
+  bone(head,[side*.3,.55,-.02],[side*.36,.83,-.02],.027*scale,.012*scale,antlerMat,6);
+ }
+}
 function createAnimal(species){
  const cfg=SPECIES[species],g=new THREE.Group();
- const fur=material(cfg.color),dark=material(0x332a22);
- const body=addMesh(g,new THREE.SphereGeometry(1,16,12),fur,[0,1.1,0],[.82,.57,.48]);
- addMesh(g,new THREE.SphereGeometry(.48,12,9),fur,[0,1.15,-.32],[.8,1.05,.8]);
- addMesh(g,new THREE.SphereGeometry(.31,12,10),fur,[0,1.57,-.55],[.8,1,1.25]);
- addMesh(g,new THREE.SphereGeometry(.15,9,7),dark,[0,1.48,-.82],[1,1,1]);
+ const fur=material(cfg.color,.96),lightFur=material(species==="Deer"?0xb18a61:species==="Elk"?0x98704e:species==="Moose"?0x77604a:species==="Bear"?0x594337:species==="Fox"?0xd18a4e:species==="Coyote"?0xa99a80:0x55483d,.98);
+ const dark=material(species==="Turkey"?0x211c19:0x33291f),hoof=material(0x292722),nose=material(0x171411,.55);
+ const belly=material(species==="Deer"?0xbda17d:species==="Elk"?0xb29270:cfg.color);
+ const size=cfg.size;
+ const ageRoll=Math.random(),age=ageRoll<.25?"Young":ageRoll<.68?"Adult":"Mature";
+ const growth=age==="Young"?.58:age==="Adult"?.82:1;
+ const gender=Math.random()<.52?"Male":"Female";
+ const animalScale=size*(age==="Young"?.82:age==="Adult"?.94:1);
  const legs=[];
+ let bodyLength=species==="Bear"?.78:species==="Turkey"?.48:species==="Moose"?.95:species==="Fox"?.58:.72;
+ let bodyHeight=species==="Bear"?.62:species==="Turkey"?.48:species==="Moose"?.52:species==="Fox"?.39:.46;
+ let bodyWidth=species==="Bear"?.48:species==="Turkey"?.42:species==="Moose"?.42:species==="Fox"?.29:.34;
+
+ // Torso is elongated along the animal's front-to-back axis rather than a round ball.
+ addMesh(g,new THREE.SphereGeometry(1,18,14),fur,[0,1.05,.02],[bodyWidth,bodyHeight,bodyLength]);
+ addMesh(g,new THREE.SphereGeometry(1,14,10),belly,[0,.91,.02],[bodyWidth*.78,bodyHeight*.48,bodyLength*.78]);
+ // Shoulder and rump muscles give quadrupeds a more natural silhouette.
+ if(species!=="Turkey"){
+  addMesh(g,new THREE.SphereGeometry(1,12,10),lightFur,[0,1.08,-.38],[bodyWidth*.9,bodyHeight*.88,.34]);
+  addMesh(g,new THREE.SphereGeometry(1,12,10),fur,[0,1.08,.43],[bodyWidth*.92,bodyHeight*.9,.34]);
+ }
+ const neck=new THREE.Group();neck.position.set(0,1.22,-.48);g.add(neck);
+ const neckLen=species==="Moose"?.62:species==="Elk"?.54:species==="Bear"?.18:species==="Turkey"?.12:.42;
+ bone(neck,[0,-.05,0],[0,neckLen,-.32],species==="Moose"?.22:.16,species==="Moose"?.14:.105,fur,10);
+ const head=new THREE.Group();head.position.set(0,neckLen+.05,-.35);neck.add(head);
+ const headScale=species==="Moose"?1.18:species==="Bear"?1.25:species==="Turkey"?.82:1;
+ addMesh(head,new THREE.SphereGeometry(1,14,11),fur,[0,0,-.04],[.19*headScale,.22*headScale,.28*headScale]);
+ const muzzleLen=species==="Bear"?.32:species==="Moose"?.28:species==="Turkey"?.2:.34;
+ addMesh(head,new THREE.SphereGeometry(1,12,9),lightFur,[0,-.075,-.25],[species==="Bear"?.16:.12,.105,muzzleLen*.72]);
+ addMesh(head,new THREE.SphereGeometry(1,9,7),nose,[0,-.065,-.25-muzzleLen*.48],[.07,.055,.065]);
  for(const side of [-1,1]){
-  for(const z of [-.22,.28]){
-   const leg=addMesh(g,new THREE.CylinderGeometry(.065,.05,.75,8),dark,[side*.43,.48,z],[1,1,1]);
+  addMesh(head,new THREE.SphereGeometry(.035,8,7),material(0x100d0a,.3),[side*.15,.055,-.13],[1,1,1]);
+  const ear=addMesh(head,new THREE.ConeGeometry(.085,.28,7),fur,[side*.22,.18,.01],[.8,1,1],[0,0,side*.62]);
+  if(species==="Bear"){ear.scale.set(.8,.65,.8)}
+  else if(species==="Fox"||species==="Coyote"){ear.scale.set(1,1.35,.8)}
+ }
+ // Deer-family ears and facial markings.
+ if(["Deer","Elk","Moose"].includes(species)){
+  addMesh(head,new THREE.SphereGeometry(.11,9,7),lightFur,[0,-.12,-.28],[.75,.35,.5]);
+ }
+ if(species==="Turkey"){
+  addMesh(head,new THREE.SphereGeometry(.11,9,7),dark,[0,.04,-.28],[.8,1,.8]);
+  bone(head,[0,-.02,-.34],[0,-.18,-.45],.025,.012,material(0xb52e21),6);
+  const tail=addMesh(g,new THREE.SphereGeometry(.35,10,8),dark,[0,1.25,.56],[.8,.85,.35]);
+  tail.rotation.x=-.4;
+  for(let i=0;i<5;i++){
+   const feather=addMesh(g,new THREE.ConeGeometry(.09,.58,6),material(i%2?0x51402e:0x756044),[(i-2)*.13,1.48,.82],[1,1,1],[.8,0,(i-2)*.12]);
+  }
+ }
+ if(species==="Fox"||species==="Coyote"){
+  const tail=addMesh(g,new THREE.SphereGeometry(1,12,9),fur,[0,.91,.83],[.19,.19,.55]);
+  tail.rotation.x=-.45;
+  addMesh(g,new THREE.SphereGeometry(1,10,8),lightFur,[0,.79,1.19],[.14,.14,.19]);
+ }
+ if(species==="Bear"){
+  addMesh(g,new THREE.SphereGeometry(.24,10,8),fur,[0,1.52,-.51],[1,.8,1]);
+  addMesh(g,new THREE.SphereGeometry(.16,10,8),lightFur,[0,.95,-.52],[1,.7,1.15]);
+ }
+ if(species!=="Turkey"){
+  const legFur=species==="Bear"?fur:dark;
+  const frontZ=-bodyLength*.62,backZ=bodyLength*.62;
+  const legX=species==="Bear"?.29:species==="Moose"?.28:.24;
+  for(const side of [-1,1]){
+   legs.push(makeLeg(g,side*legX,frontZ,legFur,hoof));
+   legs.push(makeLeg(g,side*legX,backZ,legFur,hoof));
+  }
+ }else{
+  for(const side of [-1,1]){
+   const leg=makeLeg(g,side*.13,.12,material(0x8c6540),hoof);
    legs.push(leg);
   }
-  addMesh(g,new THREE.ConeGeometry(.075,.25,5),fur,[side*.22,1.83,-.52],[1,1,1],[0,0,side*.4]);
  }
- if(species==="Bear")for(const side of [-1,1])addMesh(g,new THREE.SphereGeometry(.14,8,7),fur,[side*.22,1.85,-.5],[1,1,1]);
- if(species==="Fox"||species==="Coyote")addMesh(g,new THREE.ConeGeometry(.2,.85,8),fur,[0,.9,.65],[.7,.7,1],[Math.PI/2,0,0]);
- if(species==="Turkey")addMesh(g,new THREE.SphereGeometry(.38,10,8),material(0x59402d),[0,1.15,.48],[1,.8,.4]);
- let antlers=[];
- if(["Deer","Elk","Moose"].includes(species)){
-  const am=material(0xb8a17b);
-  for(const side of [-1,1]){
-   antlers.push(addMesh(g,new THREE.CylinderGeometry(.035,.055,.5,7),am,[side*.16,1.98,-.5],[1,1,1],[0,0,side*.25]));
-   for(let j=0;j<3;j++)antlers.push(addMesh(g,new THREE.CylinderGeometry(.018,.028,.28,6),am,[side*(.22+j*.09),2.18+j*.035,-.5],[1,1,1],[0,0,-side*.5]));
-  }
+ // Antlers are male-only, and the number/length of branches grows with age.
+ let antlerScore=0;
+ if(["Deer","Elk","Moose"].includes(species)&&gender==="Male"){
+  const antlerMat=material(0xb9a17a,.88);
+  const ageFactor=age==="Young"?.38:age==="Adult"?.72:1;
+  const antlerScale=ageFactor*(species==="Moose"?1.45:species==="Elk"?1.2:1);
+  makeAntlers(head,-1,antlerScale,antlerMat,species);
+  makeAntlers(head,1,antlerScale,antlerMat,species);
+  antlerScore=Math.round(cfg.score*(.25+ageFactor*.9)+(Math.random()*18));
  }
- const r=Math.random(),age=r<.25?"Young":r<.68?"Adult":"Mature";
- const growth=age==="Young"?.62:age==="Adult"?.85:1;
- g.scale.setScalar(cfg.size*growth);
+ g.scale.setScalar(animalScale);
+ const min=cfg.weight[0],max=cfg.weight[1];
+ const weightFactor=age==="Young"?.62:age==="Adult"?.86:1;
+ const weight=Math.round((min+Math.random()*(max-min))*weightFactor);
  g.userData={
-  species,alive:true,age,growth,weight:Math.round((cfg.weight[0]+Math.random()*(cfg.weight[1]-cfg.weight[0]))*growth),
+  species,alive:true,age,growth,gender,weight,trophyScore:antlerScore,
   direction:Math.random()*6.28,speed:cfg.speed*(.7+Math.random()*.5),turnTimer:Math.random()*4,
   alert:0,health:100,bleed:0,bleedTimer:0,fall:0,fallTarget:0,
-  legs,body,antlers,behavior:cfg.type,attackTimer:0
+  legs,neck,head,behavior:cfg.type,attackTimer:0,walkPhase:Math.random()*6.28,
+  wounded:false,hitLocation:"None",stagger:0
  };
  return g;
 }
@@ -402,27 +509,38 @@ function toggleBinoculars(){
 }
 function addBlood(pos,amount=1){
  for(let i=0;i<amount;i++){
-  const drop=new THREE.Mesh(new THREE.SphereGeometry(.055+Math.random()*.035,6,5),new THREE.MeshBasicMaterial({color:0x6d0808}));
-  drop.position.set(pos.x+(Math.random()-.5)*.35,.035,pos.z+(Math.random()-.5)*.35);
-  drop.scale.y=.18;scene.add(drop);bloodDrops.push({mesh:drop,life:90});
+  const drop=new THREE.Mesh(new THREE.SphereGeometry(.055+Math.random()*.035,7,5),new THREE.MeshBasicMaterial({color:0x650707}));
+  drop.position.set(pos.x+(Math.random()-.5)*.42,.025,pos.z+(Math.random()-.5)*.42);
+  drop.scale.set(1,.14,1.3);scene.add(drop);bloodDrops.push({mesh:drop,life:100});
  }
 }
-function woundAnimal(a,hitPoint,vital){
+function describeHit(local){
+ if(local.y>1.42)return "Head";
+ if(local.y<.78)return "Low chest";
+ if(Math.abs(local.x)>.32)return "Shoulder";
+ if(local.z<-.4)return "Front chest";
+ if(local.z>.4)return "Rear body";
+ return "Lung area";
+}
+function woundAnimal(a,hitPoint,vital,hitLocation){
  const d=a.userData;
- const damage=vital?100:42;
- d.health-=damage;
- d.alert=1;
- d.bleed=vital?3:1;
- d.bleedTimer=0;
- d.fallTarget=1;
- d.hitPoint=hitPoint.clone();
- d.wounded=true;
+ if(!d.alive)return;
+ d.health-=vital?110:38;
+ d.alert=1;d.hitPoint=hitPoint.clone();d.wounded=true;
+ d.hitLocation=hitLocation;
+ d.stagger=.55;
+ d.direction=Math.atan2(a.position.x-camera.position.x,a.position.z-camera.position.z);
+ // Every hit leaves visible blood at the impact area. Vital hits make a larger patch.
+ addBlood(a.position,vital?9:3);
  if(d.health<=0){
   d.health=0;d.alive=false;d.fallTarget=1;
   d.deathTime=performance.now();
+  d.bleed=0;
+  addBlood(a.position,7);
   message(vital?"VITAL HIT — ANIMAL DOWN":"ANIMAL DOWN");
  }else{
-  d.direction=Math.atan2(a.position.x-camera.position.x,a.position.z-camera.position.z);
+  d.bleed=vital?5:2;
+  d.bleedTimer=.15;
   message(vital?"VITAL HIT — HEAVY BLOOD TRAIL":"WOUNDED — FOLLOW THE BLOOD TRAIL");
  }
 }
@@ -441,8 +559,9 @@ function shoot(){
  }
  if(target&&target.position.distanceTo(camera.position)<120){
   const local=target.worldToLocal(hit.point.clone());
-  const vital=Math.abs(local.x)<.45&&local.y>.55&&local.y<1.5&&local.z<.15;
-  woundAnimal(target,hit.point,vital);
+  const hitLocation=describeHit(local);
+  const vital=(Math.abs(local.x)<.43&&local.y>.72&&local.y<1.48&&local.z>-.72&&local.z<.72)||hitLocation==="Head";
+  woundAnimal(target,hit.point,vital,hitLocation);
  }else message(target?"TOO FAR AWAY":"SHOT FIRED");
 }
 function updateAmmo(){$('ammo').textContent=ammo+" / "+reserve+(reloading?" · RELOADING":"")}
@@ -452,36 +571,65 @@ function reload(){
 }
 function nearestDown(){
  let best=4.5,target=null;
- for(const a of animals)if(!a.userData.alive&&a.userData.fall>=.85){
+ for(const a of animals)if(!a.userData.alive&&a.userData.fall>=.95){
   const d=a.position.distanceTo(camera.position);if(d<best){best=d;target=a}
  }
  return target;
 }
 function claim(){
+ if(claimTarget)return;
  const a=nearestDown();
  if(!a){message("NO DOWNED ANIMAL CLOSE ENOUGH");return}
  const d=a.userData,cfg=SPECIES[d.species];
- const points=cfg.score+Math.round(d.weight*.15)+(d.age==="Mature"?35:0);
+ const points=cfg.score+Math.round(d.weight*.15)+(d.age==="Mature"?35:0)+d.trophyScore;
  const reward=Math.round(points*.22);
  score+=points;credits+=reward;harvests++;bestScore=Math.max(bestScore,score);
- records.unshift({species:d.species,weight:d.weight,age:d.age,points,map:selectedMap});
+ records.unshift({species:d.species,gender:d.gender,weight:d.weight,age:d.age,points,map:selectedMap});
  records=records.slice(0,30);
- animalGroup.remove(a);animals=animals.filter(x=>x!==a);
  saveGame();updateStats();
- // One screen only: the single A press claims and closes it immediately.
- message(`${d.species.toUpperCase()} CLAIMED · +${points} POINTS · +${reward} CREDITS`);
+ claimTarget={animal:a,points,reward,data:d};
+ paused=true;
+ showHarvest(d,points,reward);
 }
+function showHarvest(d,points,reward){
+ const trophy=d.trophyScore>0?d.trophyScore:"No antlers";
+ screen.innerHTML=`<h2>HARVEST REPORT</h2>
+ <div class="harvest-banner"><div class="good">${d.species.toUpperCase()} HARVESTED</div><div class="small">${selectedMap}</div></div>
+ <div class="harvest-grid">
+  <div class="harvest-stat"><span>GENDER</span><strong>${d.gender}</strong></div>
+  <div class="harvest-stat"><span>WEIGHT</span><strong>${d.weight.toLocaleString()} lb</strong></div>
+  <div class="harvest-stat"><span>AGE</span><strong>${d.age}</strong></div>
+  <div class="harvest-stat"><span>TROPHY SCORE</span><strong>${trophy}</strong></div>
+  <div class="harvest-stat"><span>SHOT PLACEMENT</span><strong>${d.hitLocation||"Unknown"}</strong></div>
+  <div class="harvest-stat"><span>HARVEST SCORE</span><strong>${points}</strong></div>
+ </div>
+ <div class="harvest-banner"><span class="small">PAYMENT EARNED</span><h2 class="good">+${reward} CREDITS</h2></div>
+ <p class="sub">Press <b>A</b> on your controller to close this report and continue hunting.</p>
+ <button id="closeHarvest" style="width:100%">CLOSE REPORT · A</button>`;
+ $('closeHarvest').onclick=closeHarvest;
+}
+function closeHarvest(){
+ if(!claimTarget)return;
+ const a=claimTarget.animal;
+ animalGroup.remove(a);animals=animals.filter(x=>x!==a);
+ claimTarget=null;paused=false;overlay.style.display="none";
+ message("HARVEST SAVED");
+}
+
+/* Living animals walk with alternating leg movement and subtle body/head motion.
+   The death animation is separate: only animals with alive=false collapse. */
 function updateAnimals(dt){
  for(const a of animals){
   const d=a.userData;
-  if(d.fallTarget>0){
-   d.fall=Math.min(1,d.fall+dt*1.5);
-   a.rotation.z=THREE.MathUtils.lerp(a.rotation.z,Math.PI*.46,d.fall*.09);
-   a.position.y=Math.max(-.25,Math.sin(d.fall*Math.PI)*.12);
-   if(d.fall>=1)a.rotation.z=Math.PI*.46;
-   if(!d.alive)continue;
+  if(!d.alive){
+   d.fall=Math.min(1,d.fall+dt*1.05);
+   const t=d.fall;
+   a.rotation.z=THREE.MathUtils.lerp(a.rotation.z,Math.PI*.43,t*.09);
+   a.rotation.x=THREE.MathUtils.lerp(a.rotation.x,.08,t*.06);
+   a.position.y=THREE.MathUtils.lerp(a.position.y,.24,t*.08);
+   for(const leg of d.legs)leg.rotation.x=THREE.MathUtils.lerp(leg.rotation.x,.65,t*.05);
+   continue;
   }
-  if(!d.alive)continue;
   const dist=a.position.distanceTo(camera.position);
   d.turnTimer-=dt;
   if(d.turnTimer<=0){d.direction+=(Math.random()-.5)*1.4;d.turnTimer=1.5+Math.random()*4}
@@ -498,19 +646,35 @@ function updateAnimals(dt){
    if(dist<15)d.alert=1;
    if(d.alert>.3)d.direction=Math.atan2(camera.position.x-a.position.x,camera.position.z-a.position.z);
   }
-  const fleeing=d.alert>.25&&(d.behavior==="prey"||d.behavior==="shy");
+  const fleeing=(d.alert>.25&&(d.behavior==="prey"||d.behavior==="shy"))||d.wounded;
   const charging=(d.behavior==="predator"||d.behavior==="defensive")&&dist<18;
-  const speed=d.speed*(fleeing?2.0:charging?1.35:.35);
+  const speed=d.speed*(fleeing?(d.wounded?2.35:2.0):charging?1.35:.35);
+  const moving=speed>.8;
   a.position.x+=Math.sin(d.direction)*speed*dt;
   a.position.z+=Math.cos(d.direction)*speed*dt;
   a.rotation.y=d.direction+Math.PI;
+  d.walkPhase+=dt*(moving?speed*2.2:1.2);
+  const stride=moving?.58:.08;
+  d.legs.forEach((leg,i)=>{
+   const phase=d.walkPhase+(i===0||i===3?0:Math.PI);
+   leg.rotation.x=Math.sin(phase)*stride;
+  });
+  if(d.neck){
+   d.neck.rotation.x=Math.sin(d.walkPhase*.45)*.035+(d.alert>.3?-.08:0);
+   d.head.rotation.x=Math.sin(d.walkPhase*.6)*.025;
+  }
+  a.position.y=Math.sin(d.walkPhase*2)*.025*(moving?1:0.2);
+  if(d.stagger>0){d.stagger=Math.max(0,d.stagger-dt);a.rotation.z=Math.sin(d.stagger*18)*.09}
+  else a.rotation.z=THREE.MathUtils.lerp(a.rotation.z,0,dt*3);
   if(d.wounded){
    d.bleedTimer-=dt;
    if(d.bleedTimer<=0){
     addBlood(a.position,d.bleed);
-    d.bleedTimer=d.bleed===3?.35:1.1;
+    d.bleedTimer=d.bleed>=5?.28:.65;
    }
-   if(dist>80){d.fallTarget=1;d.alive=false;d.deathTime=performance.now()}
+   if(dist>80){
+    d.alive=false;d.fallTarget=1;d.deathTime=performance.now();addBlood(a.position,7);
+   }
   }
   if(charging&&dist<2.3){
    d.attackTimer-=dt;
@@ -539,68 +703,3 @@ function updateBlood(dt){
   if(b.life<=0){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();bloodDrops.splice(i,1)}
  }
 }
-function pollGamepad(dt){
- const gp=Array.from(navigator.getGamepads?.()||[]).find(p=>p);if(!gp)return;
- const ax=gp.axes||[],b=gp.buttons||[];
- const down=i=>!!(b[i]&&b[i].pressed);
- const edge=i=>{const n=down(i),old=!!gamepadPrevious[i];gamepadPrevious[i]=n;return n&&!old};
- const lx=Math.abs(ax[0]||0)>.16?ax[0]:0,ly=Math.abs(ax[1]||0)>.16?ax[1]:0;
- const rx=Math.abs(ax[2]||0)>.12?ax[2]:0,ry=Math.abs(ax[3]||0)>.12?ax[3]:0;
- const sens=aiming?.75:binoculars?.9:1;
- yaw-=rx*dt*2.5*sens;
- pitch-=ry*dt*2.1*sens;
- pitch=THREE.MathUtils.clamp(pitch,-1.3,1.3);
- const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
- const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
- camera.position.addScaledVector(forward,-ly*dt*7);
- camera.position.addScaledVector(right,lx*dt*7);
- if(!binoculars)setAim((b[6]?.value||0)>.35||down(6));
- const rt=(b[7]?.value||0)>.55||down(7);
- if(rt&&!gamepadPrevious.fire)shoot();
- gamepadPrevious.fire=rt;
- if(edge(0))claim();
- if(edge(2))reload();
- if(edge(3))toggleBinoculars();
- if(edge(9)||edge(1))togglePause();
-}
-function keyboard(dt){
- const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
- const r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
- const speed=keys.ShiftLeft?10:6;
- if(keys.KeyW)camera.position.addScaledVector(f,speed*dt);
- if(keys.KeyS)camera.position.addScaledVector(f,-speed*dt);
- if(keys.KeyA)camera.position.addScaledVector(r,-speed*dt);
- if(keys.KeyD)camera.position.addScaledVector(r,speed*dt);
- if(!pointerLocked){
-  if(keys.ArrowLeft)yaw+=dt*1.8;if(keys.ArrowRight)yaw-=dt*1.8;
-  if(keys.ArrowUp)pitch+=dt*1.4;if(keys.ArrowDown)pitch-=dt*1.4;
- }
- pitch=THREE.MathUtils.clamp(pitch,-1.3,1.3);
- if(keys.KeyR){keys.KeyR=false;reload()}
- if(keys.KeyE){keys.KeyE=false;claim()}
- if(keys.KeyB){keys.KeyB=false;toggleBinoculars()}
-}
-function togglePause(){
- if(!running)return;if(paused){paused=false;overlay.style.display="none"}else pauseMenu();
-}
-function animate(){
- requestAnimationFrame(animate);if(!renderer)return;
- const dt=Math.min(clock.getDelta(),.05);
- if(running&&!paused){
-  gameTime+=dt;damageCooldown=Math.max(0,damageCooldown-dt);
-  pollGamepad(dt);keyboard(dt);
-  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-95,95);
-  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-95,95);
-  camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
-  updateAnimals(dt);updateWeather(dt);updateBlood(dt);
-  if(reloading&&performance.now()>=reloadEnd){
-   const n=Math.min(5-ammo,reserve);ammo+=n;reserve-=n;reloading=false;updateAmmo();message("RELOADED");
-  }
-  if(performance.now()-lastMessage>2400)$('message').style.opacity=0;
- }
- renderer.render(scene,camera);
-}
-loadSave();menu();
-</script>
-</body>
-</html>
