@@ -4,456 +4,550 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>WILDERNESS: THE HUNT v0.6.0</title>
+<title>WILDERNESS: THE HUNT v0.7.0</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;color:white;font-family:Arial,sans-serif}
-#game{display:block;width:100%;height:100%;touch-action:none}
+#game{width:100%;height:100%;display:block;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:1px 2px 3px #000}
-#top{position:absolute;top:12px;left:15px;font-size:12px;line-height:1.55}
+#top{position:absolute;top:10px;left:14px;font-size:12px;line-height:1.5}
 #brand{font-size:20px;font-weight:bold;letter-spacing:2px;color:#e7e4c9}
-#fps{color:#d7e6b7;font-weight:bold}
-#ammo{position:absolute;right:18px;bottom:20px;text-align:right;font-size:25px;font-weight:bold}
-#ammo small{font-size:12px;font-weight:normal}
-#message{position:absolute;left:50%;bottom:83px;transform:translateX(-50%);font-size:13px;text-align:center;background:#101a16bb;padding:9px 14px;border-radius:5px;white-space:nowrap}
+#fps{color:#d7e6b7}
+#ammo{position:absolute;right:17px;bottom:18px;text-align:right;font-size:25px;font-weight:bold}
+#ammo small{font-size:11px;font-weight:normal}
+#message{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);font-size:13px;text-align:center;background:#101a16bb;padding:9px 13px;border-radius:5px;white-space:nowrap}
 #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:23px}
-#help{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);font-size:10px;text-align:center;white-space:nowrap;color:#eee}
-#scopeOverlay,#binocularOverlay{display:none;position:fixed;inset:0;z-index:3;pointer-events:none}
-#scopeOverlay{background:radial-gradient(circle at center,transparent 0 34%,rgba(0,0,0,.97) 35% 100%)}
-#scopeCircle{position:absolute;width:min(72vw,72vh);height:min(72vw,72vh);left:50%;top:50%;transform:translate(-50%,-50%);border:5px solid #171916;border-radius:50%;box-shadow:0 0 0 3px #77765f}
-.scopeLine{position:absolute;background:#242923;left:50%;top:50%;transform:translate(-50%,-50%)}
-#scopeVertical{width:1px;height:100%}#scopeHorizontal{height:1px;width:100%}
-#scopeDot{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#161b15;transform:translate(-50%,-50%)}
-#scopeLabel,#binocularLabel{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);font-size:10px;color:#ddd;letter-spacing:2px;white-space:nowrap}
-#binocularOverlay{z-index:4;background:radial-gradient(ellipse at center,transparent 0 36%,rgba(0,0,0,.97) 37% 100%)}
-#binocularLenses{position:absolute;left:50%;top:50%;width:min(82vw,78vh);height:min(42vw,40vh);transform:translate(-50%,-50%);display:flex}
-.binLens{flex:1;border:5px solid #171916;border-radius:50%;box-shadow:0 0 0 3px #77765f,inset 0 0 22px #000}
-.screen{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;padding:18px;background:#0b130fee;overflow:auto}
+#help{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;text-align:center}
+.screen{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;padding:15px;background:#0b130fee;overflow:auto}
 .panel{width:min(760px,100%);max-height:95vh;overflow:auto}
 .panel h1{font-size:30px;letter-spacing:3px;margin:0 0 8px}
-.panel h2{font-size:24px;letter-spacing:2px;margin:0 0 10px}
-.panel p{line-height:1.5;color:#d1d8ce}
-.menuButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px 0}
-.menuButton,.choice{background:#667b43;color:white;border:1px solid #829363;border-radius:5px;padding:13px 19px;font-size:15px;font-weight:bold;cursor:pointer}
+.panel h2{font-size:23px;letter-spacing:2px}
+.panel p{color:#d1d8ce;line-height:1.5}
+.menuButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:17px 0}
+.menuButton,.choice{background:#667b43;color:white;border:1px solid #829363;border-radius:5px;padding:12px 17px;font-size:14px;font-weight:bold;cursor:pointer}
 .menuButton.secondary{background:#303c32;border-color:#687365}
-.menuButton:active,.choice:active{background:#8a9e5b}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px auto;max-width:720px}
-.choice{min-height:95px;text-align:left;background:linear-gradient(135deg,#263a2d,#17231d)}
-.choice strong{display:block;margin-bottom:7px;letter-spacing:1px}
-.choice span{font-size:11px;line-height:1.4;font-weight:normal;color:#e0e7dc}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px auto;max-width:700px}
+.choice{min-height:85px;text-align:left;background:linear-gradient(135deg,#263a2d,#17231d)}
+.choice strong{display:block;margin-bottom:6px}
+.choice span{font-size:11px;font-weight:normal;color:#e0e7dc;line-height:1.4}
 .choice.selected{outline:3px solid #d9d99a;background:#526b3c}
-#gunGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.smallNote{font-size:11px;color:#bdc8bb}
-#error{z-index:12;background:#151b19}
-@media(max-width:560px){.grid{grid-template-columns:1fr}.panel h1{font-size:25px}.choice{min-height:75px}#help{font-size:9px}}
+.small{font-size:11px;color:#bdc8bb}
+#resultsList{max-height:40vh;overflow:auto;text-align:left}
+.result{padding:10px;margin:7px 0;background:#253329;border-radius:5px;font-size:12px}
+#scopeOverlay,#binocularOverlay{display:none;position:fixed;inset:0;z-index:4;pointer-events:none}
+#scopeOverlay{background:radial-gradient(circle at center,transparent 0 34%,#000 35% 100%)}
+#scopeCircle{position:absolute;width:min(72vw,72vh);height:min(72vw,72vh);left:50%;top:50%;transform:translate(-50%,-50%);border:5px solid #171916;border-radius:50%;box-shadow:0 0 0 3px #77765f}
+.scopeLine{position:absolute;background:#242923;left:50%;top:50%;transform:translate(-50%,-50%)}
+#sv{width:1px;height:100%}#sh{height:1px;width:100%}
+#scopeDot{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#161b15;transform:translate(-50%,-50%)}
+#binocularOverlay{z-index:5;background:radial-gradient(ellipse at center,transparent 0 36%,#000 37% 100%)}
+#binocularLenses{position:absolute;left:50%;top:50%;width:min(82vw,78vh);height:min(42vw,40vh);transform:translate(-50%,-50%);display:flex}
+.binLens{flex:1;border:5px solid #171916;border-radius:50%;box-shadow:0 0 0 3px #77765f}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.panel h1{font-size:25px}#help{font-size:9px}}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-
 <div id="hud">
  <div id="top">
   <div id="brand">WILDERNESS</div>
-  <div>THE HUNT · v0.6.0</div>
+  <div>THE HUNT · v0.7.0</div>
   <div id="fps">FPS: --</div>
-  <div id="wind">WIND: SW 5 MPH</div>
+  <div id="wind">WIND: --</div>
   <div id="clock">TIME: 08:00</div>
   <div id="weather">WEATHER: CLEAR</div>
-  <div id="region">REGION: ORIGINAL WILDERNESS</div>
+  <div id="region">REGION: --</div>
   <div id="animalInfo">WILDLIFE: --</div>
   <div id="harvests">HARVESTS: 0</div>
+  <div id="money">CREDITS: 0</div>
+  <div id="saveStatus">SAVE: READY</div>
  </div>
  <div id="crosshair">+</div>
  <div id="message">Welcome to the wilderness.</div>
  <div id="ammo"><span id="mag">5</span> <small>/ <span id="reserve">25</span><br><span id="gunName">RIFLE</span></small></div>
- <div id="help">LEFT STICK: MOVE · RIGHT STICK: LOOK · LT: SCOPE · Y: BINOCULARS · RT: FIRE · X: RELOAD · A: HARVEST · MENU: PAUSE</div>
+ <div id="help">LEFT STICK MOVE · RIGHT STICK LOOK · LT AIM · RT FIRE · X RELOAD · A CLAIM · Y BINOCULARS · MENU PAUSE</div>
 </div>
-
-<div id="scopeOverlay"><div id="scopeCircle">
- <div class="scopeLine" id="scopeVertical"></div><div class="scopeLine" id="scopeHorizontal"></div>
- <div id="scopeDot"></div><div id="scopeLabel">WILDERNESS OPTICS</div>
-</div></div>
-<div id="binocularOverlay"><div id="binocularLenses"><div class="binLens"></div><div class="binLens"></div></div>
- <div id="binocularLabel">FIELD BINOCULARS · PRESS Y / B TO LOWER</div></div>
+<div id="scopeOverlay"><div id="scopeCircle"><div class="scopeLine" id="sv"></div><div class="scopeLine" id="sh"></div><div id="scopeDot"></div></div></div>
+<div id="binocularOverlay"><div id="binocularLenses"><div class="binLens"></div><div class="binLens"></div></div></div>
 
 <div id="start" class="screen" style="display:flex">
  <div class="panel">
-  <h1>WILDERNESS</h1><p>THE HUNT · v0.6.0</p>
-  <p>A living wilderness. Changing weather. Different rifles. Every animal has its own age, quality, and behavior.</p>
-  <p class="smallNote">Xbox controller supported · Keyboard and mouse supported</p>
-  <div class="menuButtons"><button class="menuButton" id="startButton">START HUNT</button></div>
+  <h1>WILDERNESS</h1><p>THE HUNT · v0.7.0</p>
+  <p>A living wilderness. Animals grow, weather changes, and every harvest becomes part of your hunting history.</p>
+  <p class="small" id="saveMessage">Checking hunting database...</p>
+  <div class="menuButtons">
+   <button class="menuButton" id="continueButton">CONTINUE HUNT</button>
+   <button class="menuButton" id="newButton">NEW HUNT</button>
+  </div>
+  <div class="menuButtons">
+   <button class="menuButton secondary" id="recordsButton">HARVEST RECORDS</button>
+   <button class="menuButton secondary" id="backupButton">EXPORT SAVE</button>
+   <button class="menuButton secondary" id="importButton">IMPORT SAVE</button>
+  </div>
+  <input id="saveFile" type="file" accept=".json,application/json" style="display:none">
+  <p class="small">Your save is stored in this browser. Export a backup before clearing Edge data.</p>
  </div>
 </div>
 
 <div id="mapScreen" class="screen">
  <div class="panel">
   <h2>CHOOSE YOUR HUNTING GROUNDS</h2>
-  <p>Choose a region. Each has its own wildlife and weather patterns.</p>
   <div class="grid" id="mapGrid">
-   <button class="choice selected" data-map="forest"><strong>🌲 ORIGINAL WILDERNESS</strong><span>Pine forest, lake, whitetail deer, bucks, does, and fawns. Rain, fog, and thunderstorms.</span></button>
-   <button class="choice" data-map="river"><strong>🌊 RIVER COUNTRY</strong><span>Wide river bends, marsh grass, deer, elk, moose, and waterfowl. Rain, fog, and storms.</span></button>
-   <button class="choice" data-map="snow"><strong>❄️ FROZEN NORTH</strong><span>Snowy ground, frozen water, moose, elk, wolves, and foxes. Snowfall and blizzards.</span></button>
-   <button class="choice" data-map="desert"><strong>🌵 DESERT COUNTRY</strong><span>Dry earth, cactuses, mule deer, coyotes, and jackrabbits. Heat haze and dust storms.</span></button>
+   <button class="choice selected" data-map="forest"><strong>🌲 ORIGINAL WILDERNESS</strong><span>Pine forest, lake, whitetail deer. Rain, fog and storms.</span></button>
+   <button class="choice" data-map="river"><strong>🌊 RIVER COUNTRY</strong><span>River bends, marsh, deer, elk, moose and waterfowl.</span></button>
+   <button class="choice" data-map="snow"><strong>❄️ FROZEN NORTH</strong><span>Snowy forests, moose, elk, wolves and foxes.</span></button>
+   <button class="choice" data-map="desert"><strong>🌵 DESERT COUNTRY</strong><span>Dry hills, cactuses, mule deer and coyotes.</span></button>
   </div>
-  <div class="menuButtons">
-   <button class="menuButton secondary" id="mapBack">BACK</button>
-   <button class="menuButton" id="mapNext">CHOOSE RIFLE</button>
-  </div>
+  <div class="menuButtons"><button class="menuButton secondary" id="mapBack">BACK</button><button class="menuButton" id="mapNext">CHOOSE RIFLE</button></div>
  </div>
 </div>
 
 <div id="gunScreen" class="screen">
  <div class="panel">
   <h2>CHOOSE YOUR RIFLE</h2>
-  <p>Each rifle has different handling, magazine capacity, and optics.</p>
   <div class="grid" id="gunGrid">
-   <button class="choice selected" data-gun="trail"><strong>TRAILMARK .308</strong><span>Balanced bolt-action · 5-round magazine · 4× scope · steady handling.</span></button>
-   <button class="choice" data-gun="range"><strong>LONG RANGE 6.5</strong><span>Lightweight precision rifle · 6-round magazine · 8× scope · slower aim sway.</span></button>
-   <button class="choice" data-gun="brush"><strong>BRUSHMASTER .30</strong><span>Heavy-caliber bolt-action · 4-round magazine · 3× scope · powerful handling.</span></button>
-   <button class="choice" data-gun="scout"><strong>SCOUT .243</strong><span>Lightweight field rifle · 6-round magazine · 5× scope · quick handling.</span></button>
+   <button class="choice selected" data-gun="trail"><strong>TRAILMARK .308</strong><span>Wood stock · 5 rounds · 4× scope · balanced.</span></button>
+   <button class="choice" data-gun="range"><strong>LONG RANGE 6.5</strong><span>Precision stock · 6 rounds · 8× scope · steady aim.</span></button>
+   <button class="choice" data-gun="brush"><strong>BRUSHMASTER .30</strong><span>Heavy synthetic stock · 4 rounds · 3× scope · heavy.</span></button>
+   <button class="choice" data-gun="scout"><strong>SCOUT .243</strong><span>Compact rifle · 6 rounds · 5× scope · quick handling.</span></button>
   </div>
-  <div id="gunStats" class="smallNote">5-round magazine · 4× optics · balanced handling</div>
-  <div class="menuButtons">
-   <button class="menuButton secondary" id="gunBack">BACK</button>
-   <button class="menuButton" id="beginHunt">BEGIN HUNT</button>
-  </div>
+  <div id="gunStats" class="small">5-round magazine · balanced handling</div>
+  <div class="menuButtons"><button class="menuButton secondary" id="gunBack">BACK</button><button class="menuButton" id="beginHunt">BEGIN HUNT</button></div>
  </div>
 </div>
 
 <div id="pauseScreen" class="screen">
- <div class="panel">
-  <h1>HUNT PAUSED</h1><p>Your hunt is waiting.</p>
+ <div class="panel"><h1>HUNT PAUSED</h1><p>Your world is saved automatically.</p>
   <div class="menuButtons">
-   <button class="menuButton" id="resumeButton">RESUME HUNT</button>
-   <button class="menuButton secondary" id="changeLoadout">CHANGE MAP / RIFLE</button>
-   <button class="menuButton secondary" id="mainMenuButton">RETURN TO MAIN MENU</button>
+   <button class="menuButton" id="resumeButton">RESUME</button>
+   <button class="menuButton secondary" id="resultsButton">HARVEST RECORDS</button>
+   <button class="menuButton secondary" id="mainMenuButton">MAIN MENU</button>
   </div>
-  <p class="smallNote">Your current hunt remains paused until you resume or start a new hunt.</p>
  </div>
 </div>
 
-<div id="error" class="screen">
- <div class="panel"><h1>GRAPHICS ERROR</h1><p id="errorText">The browser could not start the 3D graphics.</p><p>Close other Edge tabs, then reload the game.</p></div>
+<div id="resultsScreen" class="screen">
+ <div class="panel"><h2>HARVEST CLAIM</h2><div id="claimSummary"></div>
+  <div class="menuButtons"><button class="menuButton" id="claimClose">CONTINUE HUNT</button></div>
+ </div>
 </div>
+
+<div id="recordsScreen" class="screen">
+ <div class="panel"><h2>HUNTING RECORDS</h2><div id="recordsList"></div>
+  <div class="menuButtons"><button class="menuButton" id="recordsClose">BACK</button></div>
+ </div>
+</div>
+
+<div id="error" class="screen"><div class="panel"><h1>GRAPHICS ERROR</h1><p id="errorText">The browser could not start 3D graphics.</p><p>Close other Edge tabs and reload the game.</p></div></div>
 
 <script type="module">
 import * as THREE from 'https://unpkg.com/three@0.180.0/build/three.module.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('game');
-let scene,camera,renderer,clock;
+const DB_NAME='WildernessTheHuntDB',DB_STORE='worlds',DB_KEY='main';
+let db=null,saveReady=false,saveTimer=0,lastSave=0;
+let worldData=null,scene,camera,renderer,clock;
 let running=false,paused=false,selectedMap='forest',selectedGun='trail';
-let yaw=0,pitch=0,ammo=5,reserve=25,harvests=0,reloading=false,reloadTimer=0,shotCooldown=0;
+let yaw=0,pitch=0,ammo=5,reserve=25,harvests=0,credits=0;
+let reloading=false,reloadTimer=0,shotCooldown=0;
 let simTime=8,messageTimer=0,stepTimer=0,birdTimer=0;
-let deerList=[],keys={},previousButtons=[],mouseDown=false,mouseAim=false,aiming=false,binoculars=false,audio=null;
-let fpsFrames=0,fpsElapsed=0;
-let windDirection='SW',windSpeed=5,weatherName='CLEAR',weatherTimer=0,weatherStrength=0;
-let weatherParticles=null,weatherPositions=null,weatherType='none',lightningTimer=0;
-let mapDecor=[],bloodMarks=[];
-const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0);
-const dummy=new THREE.Object3D();
+let animals=[],keys={},previousButtons=[],mouseDown=false,mouseAim=false,aiming=false,binoculars=false,audio=null;
+let fpsFrames=0,fpsElapsed=0,weatherName='CLEAR',weatherType='none',weatherTimer=0,windSpeed=5,windDirection='SW';
+let weatherParticles=null,bloodMarks=[],mapDecor=[];
+let lastShotQuality='Unknown',records=[],spawnQueue=[];
+const raycaster=new THREE.Raycaster(),center=new THREE.Vector2(0,0),dummy=new THREE.Object3D();
 
 const guns={
- trail:{name:'TRAILMARK .308',capacity:5,reserve:25,zoom:25,aim:.38,speed:1},
- range:{name:'LONG RANGE 6.5',capacity:6,reserve:30,zoom:13,aim:.27,speed:.92},
- brush:{name:'BRUSHMASTER .30',capacity:4,reserve:20,zoom:32,aim:.43,speed:.82},
- scout:{name:'SCOUT .243',capacity:6,reserve:30,zoom:20,aim:.32,speed:1.12}
+ trail:{name:'TRAILMARK .308',capacity:5,reserve:25,zoom:25,aim:.38,speed:1,wood:0x65452b,stock:0x65452b,metal:0x252b29},
+ range:{name:'LONG RANGE 6.5',capacity:6,reserve:30,zoom:13,aim:.27,speed:.92,wood:0x343e3a,stock:0x343e3a,metal:0x303b40},
+ brush:{name:'BRUSHMASTER .30',capacity:4,reserve:20,zoom:32,aim:.43,speed:.82,wood:0x353b32,stock:0x353b32,metal:0x1d2525},
+ scout:{name:'SCOUT .243',capacity:6,reserve:30,zoom:20,aim:.32,speed:1.12,wood:0x80603a,stock:0x80603a,metal:0x464b43}
 };
 let currentGun=guns.trail;
-
-function showError(t){$('errorText').textContent=t;$('error').style.display='flex';running=false;}
-try{
- renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));
- renderer.setSize(innerWidth,innerHeight);
- renderer.outputColorSpace=THREE.SRGBColorSpace;
- renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.05;
-}catch(e){showError('Could not create a WebGL graphics session. Close other browser tabs and reopen Edge.');}
-
-if(renderer){
-renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();showError('The Xbox browser lost its graphics connection. Close other tabs and reload the game.');});
-scene=new THREE.Scene();
-scene.background=new THREE.Color(0x91aeb3);
-scene.fog=new THREE.Fog(0x91aeb3,65,230);
-camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,400);
-camera.position.set(0,1.75,8);camera.rotation.order='YXZ';scene.add(camera);
-clock=new THREE.Clock();
-
-const ambient=new THREE.HemisphereLight(0xc8d9d1,0x35412c,1.2);scene.add(ambient);
-const sun=new THREE.DirectionalLight(0xffe2b5,1.5);sun.position.set(-45,75,30);scene.add(sun);
-
-// Sound
-function makeAudio(){
- try{
-  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  const ctx=new AC(),master=ctx.createGain();master.gain.value=.6;master.connect(ctx.destination);
-  audio={ctx,master,windGain:null};if(ctx.state==='suspended')ctx.resume();
-  const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),data=buffer.getChannelData(0);
-  for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.32;
-  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
-  src.buffer=buffer;src.loop=true;filter.type='lowpass';filter.frequency.value=420;gain.gain.value=.12;
-  src.connect(filter);filter.connect(gain);gain.connect(master);src.start();audio.windGain=gain;
- }catch(e){audio=null;}
-}
-function tone(freq,duration,type='sine',volume=.1,slide=0){
- if(!audio)return;const c=audio.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,c.currentTime);
- if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),c.currentTime+duration);
- g.gain.setValueAtTime(volume,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);
- o.connect(g);g.connect(audio.master);o.start();o.stop(c.currentTime+duration);
-}
-function noiseSound(duration,volume,lowpass){
- if(!audio)return;const c=audio.ctx,n=Math.floor(c.sampleRate*duration),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);
- for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
- const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=lowpass;
- g.gain.setValueAtTime(volume,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);
- s.connect(f);f.connect(g);g.connect(audio.master);s.start();
-}
-function soundShot(){noiseSound(.22,.45,1300);tone(75,.18,'sawtooth',.2,-35);}
-function soundStep(){noiseSound(.09,.12,500);tone(65,.07,'sine',.07,-20);}
-function soundReload(){tone(400,.07,'square',.045,-100);setTimeout(()=>tone(260,.09,'square',.05,-90),220);setTimeout(()=>tone(520,.08,'square',.04,-150),650);}
-function soundBird(){tone(1450,.12,'sine',.045,400);setTimeout(()=>tone(1850,.1,'sine',.035,-350),150);}
-function soundDeer(){tone(260,.35,'triangle',.1,-65);setTimeout(()=>tone(205,.4,'triangle',.08,-50),260);}
-function soundHarvest(){tone(600,.12,'sine',.08,200);setTimeout(()=>tone(850,.18,'sine',.07,100),130);}
-function say(t){$('message').textContent=t;messageTimer=3.5;}
-
-// Ground and landscape
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500,30,30),new THREE.MeshStandardMaterial({color:0x526c3e,roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.position.y=-.08;
-const gp=ground.geometry.attributes.position;
-for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getY(i);gp.setZ(i,Math.sin(x*.035)*.18+Math.cos(z*.04)*.16);}
-ground.geometry.computeVertexNormals();scene.add(ground);
-
-const trailMat=new THREE.MeshStandardMaterial({color:0x82775a,roughness:1});
-for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.PlaneGeometry(5.5,100),trailMat);p.rotation.x=-Math.PI/2;p.position.set(Math.sin(i*.7)*3,-.035,-i*85+130);p.rotation.z=Math.sin(i*.7)*.025;scene.add(p);}
-const shore=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshStandardMaterial({color:0x887b57,roughness:1}));
-shore.rotation.x=-Math.PI/2;shore.scale.set(43,28,1);shore.position.set(55,-.025,-85);scene.add(shore);
-const water=new THREE.Mesh(new THREE.CircleGeometry(1,48),new THREE.MeshStandardMaterial({color:0x376f80,roughness:.22,metalness:.18,transparent:true,opacity:.9}));
-water.rotation.x=-Math.PI/2;water.scale.set(39,24,1);water.position.set(55,-.012,-85);scene.add(water);
-
-const mountainMat=[0x52665c,0x65776b,0x465a50].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-for(let i=0;i<13;i++){const h=24+Math.random()*35,r=13+Math.random()*15,m=new THREE.Mesh(new THREE.ConeGeometry(r,h,6),mountainMat[i%3]);const a=i/13*Math.PI*2;m.position.set(Math.cos(a)*205,h/2-1,Math.sin(a)*205);m.rotation.y=Math.random()*2;scene.add(m);}
-
-// Instanced forest
-function instances(geo,mat,count){const m=new THREE.InstancedMesh(geo,mat,count);m.instanceMatrix.setUsage(THREE.StaticDrawUsage);scene.add(m);return m;}
-const trunkMesh=instances(new THREE.CylinderGeometry(.22,.38,5.5,5),new THREE.MeshStandardMaterial({color:0x55402b,roughness:1}),135);
-const pineMesh=instances(new THREE.ConeGeometry(2.35,5.6,6),new THREE.MeshStandardMaterial({color:0x254b32,roughness:1}),135);
-const pineTopMesh=instances(new THREE.ConeGeometry(1.65,4.5,6),new THREE.MeshStandardMaterial({color:0x35603b,roughness:1}),135);
-for(let i=0;i<135;i++){
- let x,z;do{x=(Math.random()-.5)*270;z=(Math.random()-.5)*290;}while((Math.abs(x)<7&&Math.abs(z)<100)||(Math.abs(x-55)<45&&Math.abs(z+85)<30));
- const s=.75+Math.random()*.65,r=Math.random()*6;
- dummy.position.set(x,2.75*s,z);dummy.rotation.set(0,r,0);dummy.scale.set(s,s,s);dummy.updateMatrix();trunkMesh.setMatrixAt(i,dummy.matrix);
- dummy.position.set(x,5.1*s,z);dummy.updateMatrix();pineMesh.setMatrixAt(i,dummy.matrix);
- dummy.position.set(x,7.1*s,z);dummy.updateMatrix();pineTopMesh.setMatrixAt(i,dummy.matrix);
-}
-const bushMesh=instances(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x3d6339,roughness:1}),100);
-for(let i=0;i<100;i++){let x=(Math.random()-.5)*250,z=(Math.random()-.5)*270;if(Math.abs(x)<7&&Math.abs(z)<100)x+=12;const s=.65+Math.random()*.8;dummy.position.set(x,s*.55,z);dummy.rotation.set(Math.random(),Math.random()*6,Math.random());dummy.scale.set(s,s*.7,s);dummy.updateMatrix();bushMesh.setMatrixAt(i,dummy.matrix);}
-const grassMesh=instances(new THREE.ConeGeometry(.09,.65,3),new THREE.MeshStandardMaterial({color:0x82934b,roughness:1}),500);
-for(let i=0;i<500;i++){let x=(Math.random()-.5)*230,z=(Math.random()-.5)*240;if(Math.abs(x)<4&&Math.abs(z)<100)x+=10;dummy.position.set(x,.28,z);dummy.rotation.set(0,Math.random()*6,0);const s=.5+Math.random()*.8;dummy.scale.set(s,s,s);dummy.updateMatrix();grassMesh.setMatrixAt(i,dummy.matrix);}
-const rockMesh=instances(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x696b5c,roughness:1}),45);
-for(let i=0;i<45;i++){const x=(Math.random()-.5)*240,z=(Math.random()-.5)*250,s=.35+Math.random();dummy.position.set(x,s*.45,z);dummy.rotation.set(Math.random(),Math.random()*6,Math.random());dummy.scale.set(s,s*.7,s*.9);dummy.updateMatrix();rockMesh.setMatrixAt(i,dummy.matrix);}
-
-// Rifle model
-const rifle=new THREE.Group(),gunMetal=new THREE.MeshStandardMaterial({color:0x252b29,roughness:.38,metalness:.72}),gunWood=new THREE.MeshStandardMaterial({color:0x65452b,roughness:.72});
-function gunPart(geo,mat,pos,rot){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);rifle.add(m);return m;}
-gunPart(new THREE.BoxGeometry(.2,.22,.62),gunWood,[.12,-.25,-.08]);
-gunPart(new THREE.BoxGeometry(.19,.19,.42),gunMetal,[.12,-.2,-.48]);
-gunPart(new THREE.BoxGeometry(.17,.16,.48),gunWood,[.12,-.23,-.85]);
-gunPart(new THREE.CylinderGeometry(.035,.052,1.05,10),gunMetal,[.12,-.13,-1.3],[Math.PI/2,0,0]);
-gunPart(new THREE.CylinderGeometry(.065,.065,.48,12),gunMetal,[.12,-.035,-.62],[Math.PI/2,0,0]);
-for(const z of [-.84,-.43])gunPart(new THREE.CylinderGeometry(.09,.09,.055,12),gunMetal,[.12,-.035,z],[Math.PI/2,0,0]);
-camera.add(rifle);
-
-function updateGun(){
- currentGun=guns[selectedGun];ammo=currentGun.capacity;reserve=currentGun.reserve;reloading=false;
- $('gunName').textContent=currentGun.name;$('mag').textContent=ammo;$('reserve').textContent=reserve;
- $('gunStats').textContent=currentGun.capacity+'-round magazine · '+Math.round(72/currentGun.zoom)+'× optics · '+(currentGun.speed>1?'quick handling':currentGun.speed<.9?'heavy handling':'balanced handling');
-}
-function clearDecor(){for(const o of mapDecor)scene.remove(o);mapDecor=[];}
-function addDecor(o){scene.add(o);mapDecor.push(o);return o;}
-function mapProp(geo,mat,count,fn){
- const m=new THREE.InstancedMesh(geo,mat,count),d=new THREE.Object3D();
- for(let i=0;i<count;i++){const q=fn(i);d.position.set(q.x,q.y,q.z);d.rotation.set(q.rx||0,q.ry||0,q.rz||0);d.scale.set(q.sx||1,q.sy||1,q.sz||1);d.updateMatrix();m.setMatrixAt(i,d.matrix);}
- m.instanceMatrix.setUsage(THREE.StaticDrawUsage);return addDecor(m);
-}
-
-// Antlers use curved beams and separate tines
-const antlerMat=new THREE.MeshStandardMaterial({color:0xb5a27f,roughness:1});
-function tubeBetween(group,a,b,r1,r2=r1){
- const v=new THREE.Vector3().subVectors(b,a),m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,v.length(),6),antlerMat);
- m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());group.add(m);
-}
-function curvedBranch(group,points,r){
- const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
- const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,8,r,5,false),antlerMat);group.add(mesh);
-}
-function addAntlers(g,side,size,tines){
- const x=side*.13,y=2.15,z=-.69;
- const spread=side*.42*size;
- const beam=[[x,y,z],[x+side*.08,y+.22*size,z-.02],[x+side*.24,y+.42*size,z-.015],[x+side*.36*size,y+.62*size,z+.01],[x+side*.43*size,y+.88*size,z+.02]];
- curvedBranch(g,beam,.038*size);
- for(let i=0;i<tines;i++){
-  const t=.18+i*(.63/Math.max(1,tines-1)),idx=Math.min(3,Math.floor(t*4));
-  const base=[beam[idx][0],beam[idx][1],beam[idx][2]];
-  const tip=[base[0]+side*(.13+.04*(i%2))*size,base[1]+(.25+.045*(i%3))*size,base[2]-.025];
-  curvedBranch(g,[base,[base[0]+side*.04*size,base[1]+.09*size,base[2]-.01],tip],.022*size);
- }
- curvedBranch(g,[[x,y,z],[x+side*.03,y+.18*size,z-.05],[x+side*.08,y+.29*size,z-.08]],.03*size);
-}
-
-const eyeMat=new THREE.MeshStandardMaterial({color:0x100d09,roughness:.25});
-const hoofMat=new THREE.MeshStandardMaterial({color:0x211b16,roughness:1});
-const bloodMat=new THREE.MeshStandardMaterial({color:0x4b0808,roughness:1});
-const bloodGeo=new THREE.SphereGeometry(1,7,5);
-const spotMat=new THREE.MeshStandardMaterial({color:0xe2d0a7,roughness:1});
 const populations={
  forest:['BUCK','DOE','BUCK','FAWN','DOE','FAWN','BUCK','DOE'],
  river:['DOE','ELK','BUCK','DUCK','MOOSE','DOE','ELK','DUCK'],
  snow:['MOOSE','WOLF','ELK','FOX','MOOSE','WOLF','ELK','FOX'],
  desert:['MULE DEER','COYOTE','MULE DEER','JACKRABBIT','MULE DEER','COYOTE','MULE DEER','JACKRABBIT']
 };
-function createAnimal(x,z,type){
- const g=new THREE.Group(),fawn=type==='FAWN',moose=type==='MOOSE',elk=type==='ELK',wolf=type==='WOLF',fox=type==='FOX',coyote=type==='COYOTE',rabbit=type==='JACKRABBIT',duck=type==='DUCK';
- const baseScale=fawn?.62:moose?1.38:elk?1.16:wolf?.72:fox?.58:coyote?.68:rabbit?.38:duck?.32:1;
- const coatColor=moose?0x594832:elk?0x8b603b:wolf?0x77766f:fox?0xb65e2d:coyote?0x9b805f:rabbit?0x9b8c76:duck?0x4b5946:type==='DOE'?0x805333:type==='MULE DEER'?0xa27b50:0x91613b;
- const coat=new THREE.MeshStandardMaterial({color:fawn?0xb98255:coatColor,roughness:1});
- const dark=new THREE.MeshStandardMaterial({color:wolf?0x3d3d3a:0x493323,roughness:1});
- const cream=new THREE.MeshStandardMaterial({color:0xd1b58e,roughness:1});
- function ball(parent,mat,pos,size,detail=12){const m=new THREE.Mesh(new THREE.SphereGeometry(1,detail,Math.max(7,detail-3)),mat);m.position.set(...pos);m.scale.set(...size);parent.add(m);return m;}
- ball(g,coat,[0,1.16,.05],[.36,.39,.68],16);
- ball(g,coat,[0,1.18,-.39],[.31,.43,.34],14);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.22,.72,10),coat);neck.position.set(0,1.53,-.48);neck.rotation.x=-.48;g.add(neck);
- ball(g,coat,[0,1.91,-.76],[.145,.19,.27],14);
- ball(g,cream,[0,1.82,-.98],[.105,.085,.16],12);
- ball(g,dark,[0,1.84,-1.09],[.055,.045,.055],10);
- for(const s of [-1,1]){
-  ball(g,eyeMat,[s*.139,1.96,-.86],[.027,.032,.025],8);
-  const ear=ball(g,coat,[s*.22,2.03,-.65],[rabbit?.045:.075,rabbit?.34:.22,.12],10);ear.rotation.z=s*-.72;
-  if(!duck&&!rabbit)ball(g,dark,[s*.225,2.04,-.65],[.035,.12,.025],8);
- }
- if(duck){ball(g,cream,[0,1.83,-1.16],[.09,.045,.16],8);ball(g,dark,[0,1.83,-1.28],[.08,.035,.12],8);}
- if(wolf||fox||coyote){ball(g,coat,[0,1.05,.68],[.12,.13,.48],9);}
- else ball(g,cream,[0,1.23,.69],[.17,.2,.075],10);
- const legs=[];
- for(const sx of [-.23,.23])for(const sz of [-.43,.43]){
-  const leg=new THREE.Group();leg.position.set(sx,.82,sz);g.add(leg);
-  const upper=new THREE.Mesh(new THREE.CylinderGeometry(.055,.043,.42,8),coat);upper.position.y=-.21;leg.add(upper);
-  const knee=new THREE.Group();knee.position.y=-.4;leg.add(knee);
-  const lower=new THREE.Mesh(new THREE.CylinderGeometry(.034,.024,.38,8),dark);lower.position.y=-.18;knee.add(lower);
-  const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.09,6),hoofMat);hoof.position.set(0,-.39,-.012);knee.add(hoof);
-  legs.push({upper:leg,knee});
- }
- if(fawn){for(let r=0;r<3;r++)for(let i=0;i<5;i++)ball(g,spotMat,[(i-2)*.105,1.34+r*.105,.05+r*.16],[.027,.022,.035],7);}
- const antlerType=['BUCK','ELK','MOOSE'].includes(type);
- let antlerSize=0,tines=0;
- if(antlerType){
-  antlerSize=type==='MOOSE'?1.3+Math.random()*.8:type==='ELK'?1+Math.random()*.65:.55+Math.random()*1.15;
-  tines=type==='MOOSE'?2+Math.floor(Math.random()*3):3+Math.floor(Math.random()*4);
-  addAntlers(g,-1,antlerSize,tines);addAntlers(g,1,antlerSize*(.82+Math.random()*.32),tines);
- }
- const ages=['YOUNG','MATURE','OLDER'];const age=fawn?'YOUNG':ages[1+Math.floor(Math.random()*2)];
- const quality=fawn?'YOUNG':Math.random()<.18?'TROPHY':Math.random()<.4?'GOOD':'AVERAGE';
- const behavior=type==='WOLF'?'PACK':type==='MOOSE'?'SOLITARY':Math.random()<.35?'CAUTIOUS':Math.random()<.5?'CURIOUS':'HERD';
- const scale=baseScale*(age==='OLDER'?1.06:age==='YOUNG'?.9:1);
- g.scale.setScalar(scale);g.position.set(x,0,z);scene.add(g);
- deerList.push({group:g,legs,type,age,quality,behavior,antlerSize,tines,alive:true,down:false,dead:false,dying:false,injured:false,
-  speed:.6+Math.random()*.6,direction:Math.random()*Math.PI*2,change:2+Math.random()*4,callTimer:10+Math.random()*20,
-  bleedout:0,trailTimer:0,fall:0,alert:0,walkPhase:Math.random()*6,feedTimer:0});
-}
-function clearAnimals(){for(const d of deerList)scene.remove(d.group);deerList=[];}
-function applyMap(name){
- selectedMap=name;clearDecor();
- ground.material.color.set(name==='snow'?0xd8e0e2:name==='desert'?0xb18a55:name==='river'?0x536b43:0x526c3e);
- scene.background.set(name==='snow'?0x9ebbd0:name==='desert'?0xe1ad70:name==='river'?0x8baeb1:0x91aeb3);
- scene.fog.color.copy(scene.background);scene.fog.near=name==='desert'?85:65;scene.fog.far=name==='desert'?280:230;
- trunkMesh.visible=name!=='desert';pineMesh.visible=name!=='desert';pineTopMesh.visible=name!=='desert';bushMesh.visible=name!=='snow';
- if(name==='snow'){
-  pineMesh.material.color.set(0x536b70);pineTopMesh.material.color.set(0x78949a);
-  mapProp(new THREE.SphereGeometry(1,7,5),new THREE.MeshStandardMaterial({color:0xf0f4f2,roughness:1}),90,()=>({x:(Math.random()-.5)*230,y:.02,z:(Math.random()-.5)*240,sx:1+Math.random()*2,sy:.035,sz:1+Math.random()*2}));
-  const ice=addDecor(new THREE.Mesh(new THREE.CircleGeometry(1,48),new THREE.MeshStandardMaterial({color:0x9fc4d1,roughness:.25,metalness:.15})));
-  ice.rotation.x=-Math.PI/2;ice.scale.set(35,24,1);ice.position.set(45,-.015,-75);
- }else{pineMesh.material.color.set(0x254b32);pineTopMesh.material.color.set(0x35603b);}
- if(name==='river'){
-  const r=addDecor(new THREE.Mesh(new THREE.PlaneGeometry(34,360),new THREE.MeshStandardMaterial({color:0x347d91,roughness:.2,metalness:.18,transparent:true,opacity:.92})));
-  r.rotation.x=-Math.PI/2;r.position.set(58,.005,-55);r.rotation.z=.12;
-  mapProp(new THREE.ConeGeometry(.8,2.5,5),new THREE.MeshStandardMaterial({color:0x718047,roughness:1}),65,()=>({x:35+Math.random()*45,y:1.1,z:(Math.random()-.5)*260,ry:Math.random()*6}));
- }
- if(name==='desert'){
-  mapProp(new THREE.CylinderGeometry(.28,.38,4.5,7),new THREE.MeshStandardMaterial({color:0x347347,roughness:1}),34,()=>({x:(Math.random()-.5)*220,y:2.25,z:(Math.random()-.5)*230,ry:Math.random()*6,sx:.8+Math.random()*.5,sy:.8+Math.random()*.8}));
-  mapProp(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x987b5a,roughness:1}),55,()=>({x:(Math.random()-.5)*230,y:.5,z:(Math.random()-.5)*240,sx:.5+Math.random()*2,sy:.4+Math.random(),sz:.5+Math.random()*2}));
- }
- clearAnimals();
- const spots=[[-17,-32],[21,-62],[-30,-105],[32,-135],[12,48],[-42,-58],[45,-20],[-8,-155]];
- populations[name].forEach((t,i)=>createAnimal(spots[i][0],spots[i][1],t));
- $('region').textContent='REGION: '+({forest:'ORIGINAL WILDERNESS',river:'RIVER COUNTRY',snow:'FROZEN NORTH',desert:'DESERT COUNTRY'}[name]);
- resetWeather(true);
-}
-
-// Dynamic regional weather
 const weatherOptions={
  forest:[['CLEAR','none'],['LIGHT RAIN','rain'],['HEAVY RAIN','rain'],['FOG','fog'],['THUNDERSTORM','storm'],['WINDY','wind']],
  river:[['CLEAR','none'],['RIVER FOG','fog'],['RAIN','rain'],['THUNDERSTORM','storm'],['WINDY','wind']],
  snow:[['CLEAR','none'],['LIGHT SNOW','snow'],['SNOWFALL','snow'],['BLIZZARD','blizzard'],['COLD FOG','fog']],
  desert:[['CLEAR','none'],['HOT WIND','wind'],['DUST HAZE','dust'],['DUST STORM','dust'],['CLEAR SKIES','none']]
 };
-function makeWeatherParticles(){
- const count=420;weatherPositions=new Float32Array(count*3);
- for(let i=0;i<count;i++){weatherPositions[i*3]=(Math.random()-.5)*95;weatherPositions[i*3+1]=Math.random()*45;weatherPositions[i*3+2]=(Math.random()-.5)*95;}
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3));
- const mat=new THREE.PointsMaterial({color:0xc9d9e3,size:.13,transparent:true,opacity:.7,depthWrite:false});
- weatherParticles=new THREE.Points(geo,mat);scene.add(weatherParticles);weatherParticles.visible=false;
+const mapNames={forest:'ORIGINAL WILDERNESS',river:'RIVER COUNTRY',snow:'FROZEN NORTH',desert:'DESERT COUNTRY'};
+const rand=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function say(t){$('message').textContent=t;messageTimer=4;}
+function showError(t){$('errorText').textContent=t;$('error').style.display='flex';running=false;}
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  if(!window.indexedDB){reject(new Error('IndexedDB unavailable'));return;}
+  const req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(DB_STORE))d.createObjectStore(DB_STORE);};
+  req.onsuccess=()=>{db=req.result;resolve(db);};
+  req.onerror=()=>reject(req.error);
+ });
 }
-makeWeatherParticles();
-function resetWeather(first=false){
- const opts=weatherOptions[selectedMap];let choice=opts[Math.floor(Math.random()*opts.length)];
- if(first)choice=opts[0];
- weatherName=choice[0];weatherType=choice[1];weatherStrength=weatherType==='none'?0:.5+Math.random()*.5;
- weatherTimer=95+Math.random()*100;lightningTimer=5+Math.random()*12;
- weatherParticles.visible=['rain','storm','snow','blizzard','dust'].includes(weatherType);
- weatherParticles.material.color.set(weatherType==='dust'?0xc59a60:weatherType==='snow'||weatherType==='blizzard'?0xf0f5fa:0xb6d5e5);
- weatherParticles.material.size=weatherType==='snow'||weatherType==='blizzard'?.24:weatherType==='dust'?.3:.13;
- weatherParticles.material.opacity=weatherType==='blizzard'?.9:.65;
- scene.fog.near=weatherType==='fog'?8:weatherType==='storm'?25:weatherType==='blizzard'?12:weatherType==='dust'?18:selectedMap==='desert'?85:65;
- scene.fog.far=weatherType==='fog'?65:weatherType==='storm'?105:weatherType==='blizzard'?65:weatherType==='dust'?85:selectedMap==='desert'?280:230;
- $('weather').textContent='WEATHER: '+weatherName;
- windSpeed=weatherType==='none'?3+Math.random()*5:weatherType==='storm'||weatherType==='blizzard'||weatherType==='dust'?18+Math.random()*22:8+Math.random()*12;
+function dbRead(){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(DB_STORE,'readonly'),req=tx.objectStore(DB_STORE).get(DB_KEY);
+  req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+ });
+}
+function dbWrite(data){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(data,DB_KEY);
+  tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);
+ });
+}
+function newWorld(map='forest',gun='trail'){
+ const now=Date.now();
+ return {version:7,created:now,saved:now,map,gun,player:{x:0,z:8,yaw:0,pitch:0},simTime:8,harvests:0,credits:0,records:[],animals:[],spawnQueue:[],weather:{name:'CLEAR',type:'none',remaining:100,wind:5,direction:'SW'}};
+}
+function saveWorld(force=false){
+ if(!saveReady||!worldData)return;
+ const now=Date.now();if(!force&&now-lastSave<12000)return;lastSave=now;
+ worldData.saved=now;worldData.map=selectedMap;worldData.gun=selectedGun;
+ worldData.player={x:camera.position.x,z:camera.position.z,yaw,pitch};
+ worldData.simTime=simTime;worldData.harvests=harvests;worldData.credits=credits;
+ worldData.records=records.slice(-100);worldData.spawnQueue=spawnQueue;
+ worldData.weather={name:weatherName,type:weatherType,remaining:weatherTimer,wind:windSpeed,direction:windDirection};
+ worldData.animals=animals.map(a=>({
+  id:a.id,type:a.type,x:a.group.position.x,z:a.group.position.z,direction:a.direction,
+  ageDays:a.ageDays,age:a.age,quality:a.quality,weight:a.weight,antlerSize:a.antlerSize,
+  tines:a.tines,alive:a.alive,dead:a.dead,injured:a.injured,bleedout:a.bleedout,
+  natural:a.natural,sex:a.sex,health:a.health
+ }));
+ $('saveStatus').textContent='SAVE: SAVING';
+ dbWrite(worldData).then(()=>$('saveStatus').textContent='SAVE: SAVED').catch(()=>{$('saveStatus').textContent='SAVE: ERROR';});
+}
+function ageStage(type,days){
+ if(type==='FAWN'||type==='JACKRABBIT')return days<180?'YOUNG':days<1600?'MATURE':'OLDER';
+ return days<365?'YOUNG':days<3650?'MATURE':'OLDER';
+}
+function offlineUpdate(data){
+ const elapsed=Math.max(0,(Date.now()-(data.saved||Date.now()))/86400000);
+ if(elapsed<=0)return;
+ data.animals=(data.animals||[]).map(a=>{
+  a.ageDays=(a.ageDays||0)+elapsed;
+  a.age=ageStage(a.type,a.ageDays);
+  if(a.alive!==false){
+   const maxAge={BUCK:15,DOE:16,FAWN:15,'MULE DEER':14,ELK:17,MOOSE:18,WOLF:12,FOX:10,COYOTE:13,JACKRABBIT:6,DUCK:8}[a.type]||14;
+   if(a.ageDays/365>maxAge&&Math.random()<Math.min(.95,elapsed*.12)) {a.alive=false;a.dead=true;a.natural=true;}
+   else if(Math.random()<Math.min(.15,elapsed*.002)){a.alive=false;a.dead=true;a.natural=true;}
+  }
+  return a;
+ });
+ data.spawnQueue=(data.spawnQueue||[]).map(q=>({...q,days:(q.days||0)-elapsed}));
+}
+function loadWorld(data){
+ worldData=data;offlineUpdate(worldData);
+ selectedMap=worldData.map||'forest';selectedGun=worldData.gun||'trail';
+ harvests=worldData.harvests||0;credits=worldData.credits||0;records=worldData.records||[];
+ spawnQueue=worldData.spawnQueue||[];simTime=worldData.simTime||8;
+}
+async function initializeSave(){
+ try{
+  await openDB();const saved=await dbRead();
+  if(saved){loadWorld(saved);$('saveMessage').textContent='Saved hunting world found. Last saved '+new Date(saved.saved).toLocaleString();}
+  else{$('saveMessage').textContent='No saved world yet. Start a new hunt to create one.';}
+  saveReady=true;$('continueButton').disabled=!saved;
+  $('continueButton').style.opacity=saved?1:.45;
+ }catch(e){
+  $('saveMessage').textContent='Browser database unavailable. Saving may be limited.';
+  try{
+   const raw=localStorage.getItem('wildernessSave');if(raw){loadWorld(JSON.parse(raw));saveReady=true;$('continueButton').disabled=false;}
+  }catch(x){}
+ }
+}
+function exportSave(){
+ if(!worldData){say('Start a hunt before exporting a save.');return;}
+ saveWorld(true);
+ const blob=new Blob([JSON.stringify(worldData,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='wilderness-hunt-save.json';a.click();URL.revokeObjectURL(url);
+}
+async function importSave(file){
+ try{
+  const data=JSON.parse(await file.text());
+  if(!data||!Array.isArray(data.animals)||!data.player)throw new Error('Invalid save');
+  data.version=7;loadWorld(data);if(db)await dbWrite(data);
+  $('saveMessage').textContent='Save imported. Choose CONTINUE HUNT.';$('continueButton').disabled=false;say('Save imported successfully.');
+ }catch(e){say('That save file could not be imported.');}
+}
+$('backupButton').onclick=exportSave;
+$('importButton').onclick=()=>$('saveFile').click();
+$('saveFile').onchange=e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';};
+
+let audioCtx=null,master=null,windGain=null;
+function makeAudio(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  audioCtx=new AC();master=audioCtx.createGain();master.gain.value=.55;master.connect(audioCtx.destination);
+  const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*3,audioCtx.sampleRate),d=buffer.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.25;
+  const src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter();windGain=audioCtx.createGain();
+  src.buffer=buffer;src.loop=true;filter.type='lowpass';filter.frequency.value=430;windGain.gain.value=.09;
+  src.connect(filter);filter.connect(windGain);windGain.connect(master);src.start();
+ }catch(e){}
+}
+function tone(freq,duration,type='sine',volume=.1,slide=0){
+ if(!audioCtx||!master)return;
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);
+ if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(25,freq+slide),audioCtx.currentTime+duration);
+ g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);
+ o.connect(g);g.connect(master);o.start();o.stop(audioCtx.currentTime+duration);
+}
+function noiseSound(duration,volume,cutoff){
+ if(!audioCtx||!master)return;
+ const n=Math.floor(audioCtx.sampleRate*duration),b=audioCtx.createBuffer(1,n,audioCtx.sampleRate),a=b.getChannelData(0);
+ for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
+ const s=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();
+ s.buffer=b;f.type='lowpass';f.frequency.value=cutoff;g.gain.setValueAtTime(volume,audioCtx.currentTime);
+ g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);s.connect(f);f.connect(g);g.connect(master);s.start();
+}
+function soundShot(){noiseSound(.42,.42,1500);tone(82,.28,'sawtooth',.22,-48);setTimeout(()=>noiseSound(.24,.13,500),90);}
+function soundStep(){noiseSound(.1,.12,650);tone(68,.08,'sine',.055,-22);}
+function soundReload(){noiseSound(.08,.06,1100);setTimeout(()=>tone(300,.08,'square',.04,-100),230);setTimeout(()=>noiseSound(.1,.07,900),650);}
+function soundBird(){tone(1500,.14,'sine',.045,430);setTimeout(()=>tone(1900,.12,'sine',.04,-420),180);setTimeout(()=>tone(1650,.1,'sine',.03,260),350);}
+function soundAnimal(type){
+ if(type==='WOLF'){tone(180,.9,'triangle',.09,-80);setTimeout(()=>tone(220,.7,'triangle',.07,-60),500);}
+ else if(type==='MOOSE'||type==='ELK'){tone(260,.4,'triangle',.08,-90);setTimeout(()=>tone(205,.35,'triangle',.07,-40),300);}
+ else{tone(300,.25,'triangle',.07,-70);setTimeout(()=>tone(240,.3,'triangle',.06,-50),220);}
+}
+function soundHarvest(){tone(560,.12,'sine',.08,180);setTimeout(()=>tone(820,.17,'sine',.07,100),130);}
+
+if(!window.WebGLRenderingContext){showError('WebGL is not supported in this browser.');}
+try{
+ renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'low-power'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2));renderer.setSize(innerWidth,innerHeight);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+}catch(e){showError('Could not create a WebGL session. Close other Edge tabs and reload.');}
+
+let ground,ambient,sun,water,rifle,weatherMat;
+const eyeMat=new THREE.MeshStandardMaterial({color:0x100d09});
+const hoofMat=new THREE.MeshStandardMaterial({color:0x211b16});
+const bloodMat=new THREE.MeshStandardMaterial({color:0x570808,roughness:1});
+const bloodGeo=new THREE.SphereGeometry(1,7,5);
+const antlerMat=new THREE.MeshStandardMaterial({color:0xb5a27f,roughness:1});
+
+function terrainHeight(x,z){
+ let h=Math.sin(x*.027)*1.15+Math.cos(z*.031)*1.05+Math.sin((x+z)*.018)*1.3;
+ h+=Math.sin(x*.075+z*.03)*.28;
+ if(selectedMap==='snow')h*=1.15;
+ if(selectedMap==='desert')h=Math.abs(h)*1.25+Math.sin(z*.013)*.8;
+ if(selectedMap==='river')h*=.75;
+ if(Math.abs(x)<3&&Math.abs(z)<110)h*=.35;
+ return h;
+}
+function createTerrain(){
+ const geo=new THREE.PlaneGeometry(500,500,100,100),p=geo.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getY(i);p.setZ(i,terrainHeight(x,z));}
+ geo.computeVertexNormals();
+ ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x526c3e,roughness:1}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+}
+function instances(geo,mat,count){
+ const m=new THREE.InstancedMesh(geo,mat,count);m.instanceMatrix.setUsage(THREE.StaticDrawUsage);scene.add(m);return m;
+}
+let treeTrunks,treeTops,bushes,grass,rocks;
+function createForest(){
+ treeTrunks=instances(new THREE.CylinderGeometry(.22,.38,5.5,5),new THREE.MeshStandardMaterial({color:0x55402b}),150);
+ treeTops=instances(new THREE.ConeGeometry(2.4,7,6),new THREE.MeshStandardMaterial({color:0x254b32}),150);
+ bushes=instances(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x3d6339}),110);
+ grass=instances(new THREE.ConeGeometry(.09,.65,3),new THREE.MeshStandardMaterial({color:0x82934b}),600);
+ rocks=instances(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x696b5c}),60);
+ for(let i=0;i<150;i++){
+  let x=rand(-135,135),z=rand(-145,145);if(Math.abs(x)<8&&Math.abs(z)<100)x+=16;
+  const y=terrainHeight(x,z),s=rand(.7,1.4);
+  dummy.position.set(x,y+2.5*s,z);dummy.scale.set(s,s,s);dummy.rotation.set(0,rand(0,6),0);dummy.updateMatrix();treeTrunks.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(x,y+6*s,z);dummy.updateMatrix();treeTops.setMatrixAt(i,dummy.matrix);
+ }
+ for(let i=0;i<110;i++){
+  const x=rand(-125,125),z=rand(-140,140),s=rand(.5,1.2);
+  dummy.position.set(x,terrainHeight(x,z)+.5*s,z);dummy.scale.set(s,s*.7,s);dummy.rotation.set(0,rand(0,6),0);dummy.updateMatrix();bushes.setMatrixAt(i,dummy.matrix);
+ }
+ for(let i=0;i<600;i++){
+  const x=rand(-120,120),z=rand(-130,130),s=rand(.5,1.3);
+  dummy.position.set(x,terrainHeight(x,z)+.25,z);dummy.scale.set(s,s,s);dummy.rotation.set(0,rand(0,6),0);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
+ }
+ for(let i=0;i<60;i++){
+  const x=rand(-120,120),z=rand(-130,130),s=rand(.4,1.4);
+  dummy.position.set(x,terrainHeight(x,z)+s*.35,z);dummy.scale.set(s,s*.7,s);dummy.rotation.set(rand(0,3),rand(0,6),0);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
+ }
+}
+function addMapDecor(){
+ for(const o of mapDecor)scene.remove(o);mapDecor=[];
+ const add=(o)=>{scene.add(o);mapDecor.push(o);return o;};
+ if(selectedMap==='river'){
+  const river=add(new THREE.Mesh(new THREE.PlaneGeometry(36,380),new THREE.MeshStandardMaterial({color:0x347d91,roughness:.2,metalness:.15})));
+  river.rotation.x=-Math.PI/2;river.position.set(58,.05,-50);river.rotation.z=.12;
+ }else if(selectedMap==='snow'){
+  ground.material.color.set(0xd8e0e2);treeTops.material.color.set(0x647e83);
+  const ice=add(new THREE.Mesh(new THREE.CircleGeometry(1,48),new THREE.MeshStandardMaterial({color:0x9fc4d1,roughness:.25})));
+  ice.rotation.x=-Math.PI/2;ice.scale.set(34,24,1);ice.position.set(45,.03,-75);
+ }else if(selectedMap==='desert'){
+  ground.material.color.set(0xb18a55);treeTrunks.visible=false;treeTops.visible=false;bushes.visible=false;
+  const cacti=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.38,4.5,7),new THREE.MeshStandardMaterial({color:0x347347}),38);
+  for(let i=0;i<38;i++){const x=rand(-110,110),z=rand(-130,130);dummy.position.set(x,terrainHeight(x,z)+2.2,z);dummy.rotation.y=rand(0,6);dummy.scale.setScalar(rand(.7,1.3));dummy.updateMatrix();cacti.setMatrixAt(i,dummy.matrix);}
+  add(cacti);
+ }else{ground.material.color.set(0x526c3e);treeTrunks.visible=true;treeTops.visible=true;bushes.visible=true;}
+ if(selectedMap!=='snow'&&selectedMap!=='desert')treeTops.material.color.set(0x254b32);
+ if(selectedMap==='snow')bushes.visible=false;
+}
+function curvedBranch(group,points,r){
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+ group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,8,r,5,false),antlerMat));
+}
+function addAntlers(g,side,size,tines){
+ const x=side*.13,y=2.15,z=-.69;
+ const beam=[[x,y,z],[x+side*.08,y+.22*size,z-.02],[x+side*.24,y+.42*size,z-.015],[x+side*.36*size,y+.62*size,z+.01],[x+side*.43*size,y+.88*size,z+.02]];
+ curvedBranch(g,beam,.038*size);
+ for(let i=0;i<tines;i++){
+  const idx=Math.min(3,Math.floor((i+1)/(tines+1)*4)),b=beam[idx];
+  curvedBranch(g,[b,[b[0]+side*.04*size,b[1]+.09*size,b[2]-.01],[b[0]+side*(.13+.04*(i%2))*size,b[1]+(.25+.045*(i%3))*size,b[2]-.025]],.022*size);
+ }
+}
+function makeAnimalModel(type,ageDays,antlerSize,tines){
+ const g=new THREE.Group();
+ const fawn=type==='FAWN',moose=type==='MOOSE',elk=type==='ELK',wolf=type==='WOLF',fox=type==='FOX',coyote=type==='COYOTE',rabbit=type==='JACKRABBIT',duck=type==='DUCK';
+ const colors={BUCK:0x91613b,DOE:0x805333,FAWN:0xb98255,'MULE DEER':0xa27b50,ELK:0x8b603b,MOOSE:0x594832,WOLF:0x77766f,FOX:0xb65e2d,COYOTE:0x9b805f,JACKRABBIT:0x9b8c76,DUCK:0x4b5946};
+ const coat=new THREE.MeshStandardMaterial({color:colors[type]||0x91613b,roughness:1});
+ const dark=new THREE.MeshStandardMaterial({color:0x493323,roughness:1}),cream=new THREE.MeshStandardMaterial({color:0xd1b58e,roughness:1});
+ function ball(parent,mat,pos,size,detail=12){const m=new THREE.Mesh(new THREE.SphereGeometry(1,detail,8),mat);m.position.set(...pos);m.scale.set(...size);parent.add(m);return m;}
+ const size=moose?1.35:elk?1.15:wolf?.78:fox?.62:coyote?.7:rabbit?.4:duck?.35:1;
+ ball(g,coat,[0,1.16,.05],[.36,.39,.68],14);
+ ball(g,coat,[0,1.18,-.39],[.31,.43,.34],12);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.22,.72,9),coat);neck.position.set(0,1.53,-.48);neck.rotation.x=-.48;g.add(neck);
+ ball(g,coat,[0,1.91,-.76],[.145,.19,.27],12);
+ ball(g,cream,[0,1.82,-.98],[.105,.085,.16],10);
+ ball(g,dark,[0,1.84,-1.09],[.055,.045,.055],8);
+ for(const s of [-1,1]){
+  ball(g,eyeMat,[s*.139,1.96,-.86],[.027,.032,.025],8);
+  const ear=ball(g,coat,[s*.22,2.03,-.65],[.075,.22,.12],8);ear.rotation.z=s*-.72;
+ }
+ if(wolf||fox||coyote)ball(g,coat,[0,1.05,.68],[.12,.13,.48],8);
+ else ball(g,cream,[0,1.23,.69],[.17,.2,.075],8);
+ const legs=[];
+ for(const sx of [-.23,.23])for(const sz of [-.43,.43]){
+  const leg=new THREE.Group();leg.position.set(sx,.82,sz);g.add(leg);
+  const upper=new THREE.Mesh(new THREE.CylinderGeometry(.055,.043,.42,7),coat);upper.position.y=-.21;leg.add(upper);
+  const knee=new THREE.Group();knee.position.y=-.4;leg.add(knee);
+  const lower=new THREE.Mesh(new THREE.CylinderGeometry(.034,.024,.38,7),dark);lower.position.y=-.18;knee.add(lower);
+  const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.09,6),hoofMat);hoof.position.y=-.39;knee.add(hoof);
+  legs.push({upper:leg,knee});
+ }
+ if(fawn){const spots=new THREE.MeshStandardMaterial({color:0xe2d0a7});for(let r=0;r<3;r++)for(let i=0;i<5;i++)ball(g,spots,[(i-2)*.105,1.34+r*.105,.05+r*.16],[.027,.022,.035],6);}
+ if(['BUCK','ELK','MOOSE'].includes(type)){
+  addAntlers(g,-1,antlerSize,tines);addAntlers(g,1,antlerSize*rand(.88,1.08),tines);
+ }
+ g.scale.setScalar(size*(ageDays<365?.88:ageDays>3650?1.07:1));
+ return {group:g,legs};
+}
+let animalCounter=0;
+function createAnimal(type,x,z,info={}){
+ const ageDays=info.ageDays??(type==='FAWN'?rand(30,150):rand(400,4500));
+ const age=ageStage(type,ageDays),antlerSize=info.antlerSize??(type==='MOOSE'?rand(.9,2.1):rand(.5,1.5))*(age==='YOUNG'?.45:age==='OLDER'?1.15:1);
+ const tines=info.tines??(type==='MOOSE'?2+Math.floor(rand(0,4)):3+Math.floor(rand(0,5)));
+ const model=makeAnimalModel(type,ageDays,antlerSize,tines);
+ const g=model.group;g.position.set(x,terrainHeight(x,z),z);scene.add(g);
+ const a={id:info.id||'animal-'+(++animalCounter)+'-'+Date.now(),group:g,legs:model.legs,type,ageDays,age,
+  quality:info.quality||((age==='MATURE'&&Math.random()<.2)?'TROPHY':Math.random()<.4?'GOOD':'AVERAGE'),
+  weight:info.weight||Math.round((type==='MOOSE'?450:type==='ELK'?300:type==='WOLF'?55:type==='FOX'?8:type==='JACKRABBIT'?2:type==='DUCK'?1:85)*(age==='YOUNG'?.55:age==='OLDER'?1.1:1)*rand(.85,1.15)),
+  antlerSize,tines,alive:info.alive!==false,dead:!!info.dead,down:!!info.dead,dying:false,natural:!!info.natural,
+  injured:!!info.injured,bleedout:info.bleedout||0,sex:info.sex||(['BUCK','ELK','MOOSE'].includes(type)?'MALE':Math.random()<.5?'MALE':'FEMALE'),
+  health:info.health||100,direction:info.direction??rand(0,6.28),speed:rand(.4,1.1),change:rand(2,6),callTimer:rand(12,30),walkPhase:rand(0,6),alert:0,trailTimer:0,fall:0,feedTimer:rand(2,7)};
+ animals.push(a);return a;
+}
+function clearAnimals(){for(const a of animals)scene.remove(a.group);animals=[];}
+function spawnPopulation(){
+ const saved=worldData&&worldData.animals;
+ clearAnimals();
+ if(saved&&saved.length){
+  for(const a of saved){
+   const x=a.x??rand(-40,40),z=a.z??rand(-140,50);
+   createAnimal(a.type,x,z,a);
+  }
+ }else{
+  const spots=[[-17,-32],[21,-62],[-30,-105],[32,-135],[12,48],[-42,-58],[45,-20],[-8,-155]];
+  populations[selectedMap].forEach((t,i)=>createAnimal(t,spots[i][0],spots[i][1]));
+ }
+}
+function applyMap(name){
+ selectedMap=name;
+ scene.background.set(name==='snow'?0x9ebbd0:name==='desert'?0xe1ad70:name==='river'?0x8baeb1:0x91aeb3);
+ scene.fog.color.copy(scene.background);scene.fog.near=65;scene.fog.far=name==='desert'?280:230;
+ addMapDecor();
+ $('region').textContent='REGION: '+mapNames[name];
+}
+function makeWeatherParticles(){
+ const count=360,arr=new Float32Array(count*3);
+ for(let i=0;i<count;i++){arr[i*3]=rand(-45,45);arr[i*3+1]=rand(0,40);arr[i*3+2]=rand(-45,45);}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(arr,3));
+ weatherMat=new THREE.PointsMaterial({color:0xc9d9e3,size:.13,transparent:true,opacity:.7,depthWrite:false});
+ weatherParticles=new THREE.Points(geo,weatherMat);scene.add(weatherParticles);weatherParticles.visible=false;
+}
+function setWeather(first=false){
+ const opts=weatherOptions[selectedMap],choice=first?opts[0]:opts[Math.floor(Math.random()*opts.length)];
+ weatherName=choice[0];weatherType=choice[1];weatherTimer=rand(100,190);
+ windSpeed=weatherType==='none'?rand(3,8):['storm','blizzard','dust'].includes(weatherType)?rand(18,38):rand(8,19);
  windDirection=['N','NE','E','SE','S','SW','W','NW'][Math.floor(Math.random()*8)];
- $('wind').textContent='WIND: '+windDirection+' '+Math.round(windSpeed)+' MPH';
- say('Weather changing: '+weatherName+'.');
+ weatherParticles.visible=['rain','storm','snow','blizzard','dust'].includes(weatherType);
+ weatherMat.color.set(weatherType==='dust'?0xc59a60:weatherType==='snow'||weatherType==='blizzard'?0xf0f5fa:0xb6d5e5);
+ weatherMat.size=weatherType==='snow'||weatherType==='blizzard'?.23:weatherType==='dust'?.28:.13;
+ scene.fog.near=weatherType==='fog'?8:weatherType==='storm'?22:weatherType==='blizzard'?10:weatherType==='dust'?15:65;
+ scene.fog.far=weatherType==='fog'?65:weatherType==='storm'?100:weatherType==='blizzard'?60:weatherType==='dust'?80:selectedMap==='desert'?280:230;
+ $('weather').textContent='WEATHER: '+weatherName;$('wind').textContent='WIND: '+windDirection+' '+Math.round(windSpeed)+' MPH';
+ say('Weather: '+weatherName);
 }
 function updateWeather(dt){
- weatherTimer-=dt;if(weatherTimer<=0)resetWeather();
+ weatherTimer-=dt;if(weatherTimer<=0)setWeather();
  if(weatherParticles.visible){
   const p=weatherParticles.geometry.attributes.position;
   for(let i=0;i<p.count;i++){
    let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-   if(weatherType==='rain'||weatherType==='storm'){y-=dt*(weatherType==='storm'?33:24);x+=dt*windSpeed*.13;}
-   else if(weatherType==='snow'||weatherType==='blizzard'){y-=dt*(weatherType==='blizzard'?5:2.2);x+=Math.sin(simTime+i)*dt*(weatherType==='blizzard'?5:1.5);}
-   else if(weatherType==='dust'){y+=Math.sin(simTime*2+i)*dt*.3;x+=dt*windSpeed*.3;}
-   if(y<0){y=35+Math.random()*10;x=(Math.random()-.5)*95;z=(Math.random()-.5)*95;}
-   if(Math.abs(x)>50)x=-x*.5;
+   if(['rain','storm'].includes(weatherType)){y-=dt*28;x+=dt*windSpeed*.12;}
+   else if(['snow','blizzard'].includes(weatherType)){y-=dt*(weatherType==='blizzard'?5:2);x+=Math.sin(simTime+i)*dt*2;}
+   else if(weatherType==='dust'){y+=Math.sin(simTime*2+i)*dt*.3;x+=dt*windSpeed*.25;}
+   if(y<0){y=38+Math.random()*6;x=rand(-45,45);z=rand(-45,45);}
    p.setXYZ(i,x,y,z);
   }
   p.needsUpdate=true;weatherParticles.position.set(camera.position.x,0,camera.position.z);
  }
- const cloudy=weatherType==='storm'||weatherType==='rain'||weatherType==='blizzard'||weatherType==='dust';
- ambient.intensity=THREE.MathUtils.damp(ambient.intensity,cloudy?.55:1.05,.8,dt);
- if(weatherType==='storm'){
-  lightningTimer-=dt;
-  if(lightningTimer<=0){
-   sun.intensity=3.8;lightningTimer=7+Math.random()*15;
-   setTimeout(()=>{if(sun)sun.intensity=.35;},110);
-   if(Math.random()<.5)tone(55,1.1,'sawtooth',.12,-20);
-  }
- }
- if(audio&&audio.windGain)audio.windGain.gain.setTargetAtTime(.06+windSpeed*.004,audio.ctx.currentTime,.8);
+ const storm=['storm','rain','blizzard','dust'].includes(weatherType);
+ ambient.intensity=THREE.MathUtils.damp(ambient.intensity,storm?.6:1.1,.8,dt);
+ if(windGain&&audioCtx)windGain.gain.setTargetAtTime(.04+windSpeed*.003,audioCtx.currentTime,.8);
+ if(weatherType==='storm'&&Math.random()<dt*.018){sun.intensity=3.2;setTimeout(()=>{if(sun)sun.intensity=.6;},90);if(Math.random()<.3)tone(55,1.2,'sawtooth',.09,-20);}
 }
-
-// Player and controls
+function buildRifle(){
+ if(rifle)camera.remove(rifle);rifle=new THREE.Group();
+ const metal=new THREE.MeshStandardMaterial({color:currentGun.metal,roughness:.35,metalness:.75});
+ const wood=new THREE.MeshStandardMaterial({color:currentGun.wood,roughness:.7});
+ const synthetic=new THREE.MeshStandardMaterial({color:currentGun.stock,roughness:.65});
+ const stockMat=selectedGun==='trail'||selectedGun==='scout'?wood:synthetic;
+ function part(geo,mat,pos,rot){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);rifle.add(m);}
+ part(new THREE.BoxGeometry(.2,.22,.62),stockMat,[.12,-.25,-.08]);
+ part(new THREE.BoxGeometry(.19,.19,.42),metal,[.12,-.2,-.48]);
+ part(new THREE.BoxGeometry(.17,.16,.48),stockMat,[.12,-.23,-.85]);
+ part(new THREE.CylinderGeometry(.035,.052,1.05,10),metal,[.12,-.13,-1.3],[Math.PI/2,0,0]);
+ part(new THREE.CylinderGeometry(.065,.065,.48,12),metal,[.12,-.035,-.62],[Math.PI/2,0,0]);
+ const scopeLength=selectedGun==='range'?.68:.48;
+ part(new THREE.CylinderGeometry(.055,.055,scopeLength,12),metal,[.12,.045,-.55],[Math.PI/2,0,0]);
+ part(new THREE.CylinderGeometry(.09,.09,.07,12),metal,[.12,.045,-.55-scopeLength/2],[Math.PI/2,0,0]);
+ if(selectedGun==='brush')part(new THREE.BoxGeometry(.23,.22,.3),synthetic,[.12,-.28,-.55]);
+ camera.add(rifle);
+}
+function updateGun(){
+ currentGun=guns[selectedGun];ammo=currentGun.capacity;reserve=currentGun.reserve;reloading=false;
+ $('gunName').textContent=currentGun.name;$('mag').textContent=ammo;$('reserve').textContent=reserve;
+ $('gunStats').textContent=currentGun.capacity+'-round magazine · '+Math.round(72/currentGun.zoom)+'× optics · '+(currentGun.speed>1?'quick handling':currentGun.speed<.9?'heavy handling':'balanced handling');
+ buildRifle();
+}
 function updateAmmo(){$('mag').textContent=ammo;$('reserve').textContent=reserve;}
 function reload(){
  if(reloading||ammo===currentGun.capacity||reserve<=0)return;
- reloading=true;reloadTimer=1.55;say('Reloading...');soundReload();
+ reloading=true;reloadTimer=1.7;say('Reloading...');soundReload();
 }
 function toggleBinoculars(){if(aiming)return;binoculars=!binoculars;say(binoculars?'Binoculars raised.':'Binoculars lowered.');}
 window.addEventListener('keydown',e=>{
@@ -464,12 +558,11 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keys[e.code]=false);
 canvas.addEventListener('click',()=>{if(document.pointerLockElement!==canvas&&canvas.requestPointerLock)canvas.requestPointerLock();});
 document.addEventListener('mousemove',e=>{
- if(document.pointerLockElement===canvas&&running){const s=aiming?currentGun.aim:1;yaw-=e.movementX*.002*s;pitch-=e.movementY*.002*s;pitch=Math.max(-1.25,Math.min(1.25,pitch));}
+ if(document.pointerLockElement===canvas&&running){const s=aiming?currentGun.aim:1;yaw-=e.movementX*.002*s;pitch-=e.movementY*.002*s;pitch=clamp(pitch,-1.25,1.25);}
 });
 canvas.addEventListener('mousedown',e=>{if(!running)return;if(e.button===0)mouseDown=true;if(e.button===2)mouseAim=true;});
 window.addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false;if(e.button===2)mouseAim=false;});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-
 function getGamepad(){const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads)if(p)return p;return null;}
 function updateGamepad(dt){
  const p=getGamepad();let mx=0,mz=0,padAim=false;
@@ -479,7 +572,7 @@ function updateGamepad(dt){
   const scale=padAim?currentGun.aim:1;
   if(Math.abs(lx)>.12)yaw-=lx*2.3*dt*scale;
   if(Math.abs(ly)>.12)pitch-=ly*1.8*dt*scale;
-  pitch=Math.max(-1.25,Math.min(1.25,pitch));
+  pitch=clamp(pitch,-1.25,1.25);
   if(p.buttons[7]&&p.buttons[7].value>.55)shoot();
   const now=p.buttons.map(b=>b.pressed);
   if(now[2]&&!previousButtons[2])reload();
@@ -499,7 +592,8 @@ function updatePlayer(dt){
  const speed=(keys.ShiftLeft?9:5.5)*currentGun.speed;
  const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  camera.position.addScaledVector(f,-z*speed*dt);camera.position.addScaledVector(r,x*speed*dt);
- camera.position.x=THREE.MathUtils.clamp(camera.position.x,-235,235);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-235,235);camera.position.y=1.75;
+ camera.position.x=clamp(camera.position.x,-235,235);camera.position.z=clamp(camera.position.z,-235,235);
+ camera.position.y=terrainHeight(camera.position.x,camera.position.z)+1.75;
  camera.rotation.set(pitch,yaw,0,'YXZ');
  const moving=Math.abs(x)+Math.abs(z)>.15;
  if(moving){stepTimer-=dt;if(stepTimer<=0){soundStep();stepTimer=.48;}}else stepTimer=0;
@@ -508,153 +602,213 @@ function updatePlayer(dt){
  $('scopeOverlay').style.display=aiming?'block':'none';$('binocularOverlay').style.display=binoculars&&!aiming?'block':'none';
  $('crosshair').style.display=(aiming||binoculars)?'none':'block';rifle.visible=!aiming&&!binoculars;
 }
-
-// Blood and hunting
-function addBloodDrop(d,severity='trail'){
+function addBloodDrop(a,severity='trail'){
  const n=severity==='vital'?13:severity==='poor'?4:1;
  for(let i=0;i<n;i++){
   const m=new THREE.Mesh(bloodGeo,bloodMat),spread=severity==='vital'?.95:severity==='poor'?.42:.12;
-  m.position.set(d.group.position.x+(Math.random()-.5)*spread,.035,d.group.position.z+(Math.random()-.5)*spread);
-  const s=severity==='vital'?.12+Math.random()*.17:severity==='poor'?.07+Math.random()*.09:.045+Math.random()*.045;
-  m.scale.set(s,.014,s);scene.add(m);bloodMarks.push(m);
-  if(bloodMarks.length>190)scene.remove(bloodMarks.shift());
+  m.position.set(a.group.position.x+rand(-spread/2,spread/2),terrainHeight(a.group.position.x,a.group.position.z)+.04,a.group.position.z+rand(-spread/2,spread/2));
+  const s=severity==='vital'?rand(.12,.29):severity==='poor'?rand(.07,.16):rand(.045,.09);
+  m.scale.set(s,.014,s);scene.add(m);bloodMarks.push(m);if(bloodMarks.length>180)scene.remove(bloodMarks.shift());
  }
 }
 function alertHerd(pos){
- for(const d of deerList){if(d.dead||d.down)continue;const dx=d.group.position.x-pos.x,dz=d.group.position.z-pos.z,dist=Math.hypot(dx,dz);
-  if(dist<95){d.alert=5+Math.random()*4;d.direction=Math.atan2(-dx,-dz);d.speed=8+Math.random()*2;}
+ for(const a of animals){if(a.dead)continue;const dx=a.group.position.x-pos.x,dz=a.group.position.z-pos.z,dist=Math.hypot(dx,dz);
+  if(dist<95){a.alert=5+Math.random()*4;a.direction=Math.atan2(-dx,-dz);a.speed=8+Math.random()*2;}
  }
 }
 function shoot(){
  if(shotCooldown>0||reloading)return;if(binoculars){say('Lower binoculars before firing.');return;}
  if(ammo<=0){say('Empty! Press X to reload.');shotCooldown=.5;return;}
- ammo--;updateAmmo();shotCooldown=.35;soundShot();const origin=camera.position.clone();alertHerd(origin);
+ ammo--;updateAmmo();shotCooldown=.38;soundShot();alertHerd(camera.position);
  raycaster.setFromCamera(center,camera);
- const hits=raycaster.intersectObjects(deerList.filter(d=>d.alive).map(d=>d.group),true);
+ const hits=raycaster.intersectObjects(animals.filter(a=>a.alive&&!a.dead).map(a=>a.group),true);
  if(hits.length){
-  const hit=hits[0];let obj=hit.object;while(obj.parent&&!deerList.some(d=>d.group===obj))obj=obj.parent;
-  const d=deerList.find(a=>a.group===obj);
-  if(d&&d.alive){
-   const local=d.group.worldToLocal(hit.point.clone());
+  const hit=hits[0];let obj=hit.object;while(obj.parent&&!animals.some(a=>a.group===obj))obj=obj.parent;
+  const a=animals.find(q=>q.group===obj);
+  if(a&&a.alive){
+   const local=a.group.worldToLocal(hit.point.clone());
    const vital=Math.abs(local.x)<.25&&local.y>.82&&local.y<1.52&&local.z>-.72&&local.z<-.12;
    const head=local.y>1.68&&local.z<-.68;
-   d.injured=true;d.trailTimer=0;d.bleedout=vital||head?1.3+Math.random()*.6:12+Math.random()*22;d.alert=10;d.speed=9+Math.random()*2;
-   const dx=d.group.position.x-origin.x,dz=d.group.position.z-origin.z;d.direction=Math.atan2(-dx,-dz);
-   addBloodDrop(d,(vital||head)?'vital':(local.y>.75&&local.y<1.6)?'poor':'trail');
-   if(vital||head){d.alive=false;d.dying=true;d.fall=0;say(head?'Excellent shot! Heavy blood sign.':'Vital hit! Heavy blood spill.');}
-   else if(local.y>.75&&local.y<1.6)say('Wounded animal! Follow the blood trail.');
-   else{d.injured=false;d.bleedout=0;say('Grazing hit. The animal may survive.');}
+   a.injured=true;a.bleedout=vital||head?1.4:rand(12,34);a.alert=10;a.speed=9;
+   a.direction=Math.atan2(a.group.position.x-camera.position.x,a.group.position.z-camera.position.z);
+   if(vital||head){a.alive=false;a.dying=true;a.fall=0;a.quality=a.quality==='TROPHY'?'TROPHY':a.quality;say(head?'Clean head shot!':'Vital hit! Heavy blood sign.');lastShotQuality='Vital';addBloodDrop(a,'vital');}
+   else if(local.y>.75&&local.y<1.6){say('Wounded animal! Follow the blood trail.');lastShotQuality='Body';addBloodDrop(a,'poor');}
+   else{a.injured=false;a.bleedout=0;say('Grazing hit. The animal may survive.');lastShotQuality='Grazing';addBloodDrop(a);}
    return;
   }
  }
  say('Shot fired. Wildlife is fleeing!');
 }
+function scoreAnimal(a){
+ const ageBonus=a.age==='MATURE'?25:a.age==='OLDER'?15:5;
+ const trophyBonus=a.quality==='TROPHY'?100:a.quality==='GOOD'?55:20;
+ const antlerBonus=['BUCK','ELK','MOOSE'].includes(a.type)?Math.round(a.antlerSize*35+a.tines*8):0;
+ const shotBonus=lastShotQuality==='Vital'?35:lastShotQuality==='Body'?12:0;
+ return Math.round(50+ageBonus+trophyBonus+antlerBonus+shotBonus);
+}
+function showClaim(a){
+ const score=scoreAnimal(a),claim={date:new Date().toLocaleString(),species:a.type,age:a.age,weight:a.weight,quality:a.quality,score,shot:lastShotQuality,antlers:a.tines||0};
+ records.push(claim);credits+=score*2;harvests++;
+ $('harvests').textContent='HARVESTS: '+harvests;$('money').textContent='CREDITS: '+credits;
+ $('claimSummary').innerHTML='<h2>'+a.type+' CLAIMED</h2><p>'+a.quality+' · '+a.age+'</p><p>Weight: '+a.weight+' lb</p><p>Shot: '+lastShotQuality+'</p><p>Trophy score: '+score+'</p><p>Credits earned: '+score*2+'</p>'+(a.tines?'<p>Antler points: '+a.tines+'</p>':'');
+ $('resultsScreen').style.display='flex';running=false;paused=true;
+}
+function queueReplacement(type){
+ spawnQueue.push({type,days:rand(2,6)});
+}
 function harvest(){
  let best=null,dist=999;
- for(const d of deerList)if(d.down&&d.dead){const n=camera.position.distanceTo(d.group.position);if(n<dist){dist=n;best=d;}}
+ for(const a of animals)if(a.dead||a.down){const n=camera.position.distanceTo(a.group.position);if(n<dist){dist=n;best=a;}}
  if(best&&dist<5){
-  scene.remove(best.group);deerList=deerList.filter(d=>d!==best);harvests++;$('harvests').textContent='HARVESTS: '+harvests;
-  say(best.quality+' '+best.age+' '+best.type+' harvested.');soundHarvest();
-  const species=populations[selectedMap];createAnimal((Math.random()-.5)*70,(Math.random()-.5)*150,species[Math.floor(Math.random()*species.length)]);
- }else say('Get closer to a downed animal to harvest.');
+  const type=best.type;scene.remove(best.group);animals=animals.filter(a=>a!==best);
+  showClaim(best);queueReplacement(type);soundHarvest();saveWorld(true);
+ }else say('Get closer to a downed animal to claim it.');
+}
+function updatePopulation(dt){
+ for(const q of spawnQueue)q.days-=dt/86400;
+ for(let i=spawnQueue.length-1;i>=0;i--){
+  if(spawnQueue[i].days<=0&&animals.length<12){
+   const type=spawnQueue[i].type;createAnimal(type,rand(-65,65),rand(-150,80),{ageDays:rand(20,120)});
+   spawnQueue.splice(i,1);
+  }
+ }
+ // Keep the world population bounded.
+ if(animals.length<8&&spawnQueue.length===0&&Math.random()<dt*.001){
+  const list=populations[selectedMap];createAnimal(list[Math.floor(Math.random()*list.length)],rand(-70,70),rand(-150,70),{ageDays:rand(20,150)});
+ }
 }
 function updateAnimals(dt){
- for(const d of deerList){
-  if(d.dying){d.fall=Math.min(1,d.fall+dt*.85);d.group.rotation.z=-Math.PI*.48*d.fall;d.group.position.y=-.12*d.fall;if(d.fall>=1){d.dying=false;d.dead=true;d.down=true;}continue;}
-  if(d.dead||d.down)continue;
-  const dx=camera.position.x-d.group.position.x,dz=camera.position.z-d.group.position.z,dist=Math.hypot(dx,dz);
-  if(d.alert>0){d.alert-=dt;d.speed=THREE.MathUtils.damp(d.speed,8.5,1.8,dt);}
-  else if(dist<32){d.direction=Math.atan2(dx,dz);d.speed=dist<14?8:5.5;d.alert=1.2;}
-  else{
-   d.change-=dt;
-   if(d.change<=0){
-    d.direction+=(Math.random()-.5)*(d.behavior==='CAUTIOUS'?2.3:1.5);
-    d.change=2+Math.random()*6;
-    d.speed=d.behavior==='CURIOUS'?.25+Math.random()*.5:.45+Math.random()*1.2;
-   }
+ for(const a of animals){
+  if(a.dying){a.fall=Math.min(1,a.fall+dt*.85);a.group.rotation.z=-Math.PI*.48*a.fall;a.group.position.y=terrainHeight(a.group.position.x,a.group.position.z)-.12*a.fall;if(a.fall>=1){a.dying=false;a.dead=true;a.down=true;}continue;}
+  if(a.dead||a.down)continue;
+  a.ageDays+=dt/86400;
+  const newAge=ageStage(a.type,a.ageDays);
+  if(newAge!==a.age){a.age=newAge;a.group.scale.multiplyScalar(newAge==='OLDER'?1.04:newAge==='MATURE'?1.08:.92);say('Wildlife is growing and maturing.');}
+  if(['BUCK','ELK','MOOSE'].includes(a.type)){
+   const growth=clamp(a.ageDays/3650,.2,1.15);a.antlerSize=clamp(a.antlerSize+dt/86400*.0007, .2,2.1)*growth;
   }
-  // Animals occasionally pause to feed or rest.
-  d.feedTimer-=dt;
-  if(d.feedTimer<=0&&d.alert<=0&&dist>35){d.speed=.15;d.feedTimer=4+Math.random()*8;}
-  d.group.position.x+=-Math.sin(d.direction)*d.speed*dt;d.group.position.z+=-Math.cos(d.direction)*d.speed*dt;
-  d.group.rotation.y=d.direction;d.walkPhase+=dt*(d.speed>2?11:4);
-  for(let i=0;i<d.legs.length;i++){const swing=Math.sin(d.walkPhase+i*Math.PI*.5)*(d.speed>2?.72:.22);d.legs[i].upper.rotation.x=swing;d.legs[i].knee.rotation.x=Math.max(0,Math.sin(d.walkPhase+i*Math.PI*.5+1))*(d.speed>2?.8:.15);}
-  if(d.injured){d.trailTimer-=dt;if(d.trailTimer<=0){addBloodDrop(d);d.trailTimer=.65;}d.bleedout-=dt;if(d.bleedout<=0){d.alive=false;d.dying=true;d.fall=0;}}
-  d.callTimer-=dt;if(d.callTimer<=0&&dist>15){if(Math.random()<.55)soundDeer();d.callTimer=18+Math.random()*30;}
+  const maxAge={BUCK:15,DOE:16,FAWN:15,'MULE DEER':14,ELK:17,MOOSE:18,WOLF:12,FOX:10,COYOTE:13,JACKRABBIT:6,DUCK:8}[a.type]||14;
+  if(a.ageDays/365>maxAge&&Math.random()<dt*.0007){a.alive=false;a.dead=true;a.down=true;a.natural=true;say('An animal has died naturally. It can still be claimed.');continue;}
+  const dx=camera.position.x-a.group.position.x,dz=camera.position.z-a.group.position.z,dist=Math.hypot(dx,dz);
+  if(a.alert>0){a.alert-=dt;a.speed=THREE.MathUtils.damp(a.speed,8.5,1.8,dt);}
+  else if(dist<32){a.direction=Math.atan2(dx,dz);a.speed=dist<14?8:5.5;a.alert=1.2;}
+  else{a.change-=dt;if(a.change<=0){a.direction+=(Math.random()-.5)*1.8;a.change=rand(2,7);a.speed=rand(.3,1.3);}}
+  a.feedTimer-=dt;if(a.feedTimer<=0&&a.alert<=0&&dist>35){a.speed=.12;a.feedTimer=rand(4,10);}
+  a.group.position.x+=-Math.sin(a.direction)*a.speed*dt;
+  a.group.position.z+=-Math.cos(a.direction)*a.speed*dt;
+  a.group.position.x=clamp(a.group.position.x,-230,230);a.group.position.z=clamp(a.group.position.z,-230,230);
+  a.group.position.y=terrainHeight(a.group.position.x,a.group.position.z);
+  a.group.rotation.y=a.direction;a.walkPhase+=dt*(a.speed>2?11:4);
+  for(let i=0;i<a.legs.length;i++){const swing=Math.sin(a.walkPhase+i*Math.PI*.5)*(a.speed>2?.72:.22);a.legs[i].upper.rotation.x=swing;a.legs[i].knee.rotation.x=Math.max(0,Math.sin(a.walkPhase+i*Math.PI*.5+1))*(a.speed>2?.8:.15);}
+  if(a.injured){a.trailTimer-=dt;if(a.trailTimer<=0){addBloodDrop(a);a.trailTimer=.65;}a.bleedout-=dt;if(a.bleedout<=0){a.alive=false;a.dying=true;a.fall=0;}}
+  a.callTimer-=dt;if(a.callTimer<=0&&dist>15){if(Math.random()<.45)soundAnimal(a.type);a.callTimer=rand(20,40);}
  }
- // Show the closest animal's details when using binoculars or scope.
  let near=null,nearDist=1000;
- for(const d of deerList){if(d.dead)continue;const n=camera.position.distanceTo(d.group.position);if(n<nearDist){near=d;nearDist=n;}}
- $('animalInfo').textContent=near&&nearDist<65?'WILDLIFE: '+near.age+' '+near.quality+' '+near.type:'WILDLIFE: --';
+ for(const a of animals){if(a.dead)continue;const n=camera.position.distanceTo(a.group.position);if(n<nearDist){near=a;nearDist=n;}}
+ $('animalInfo').textContent=near&&nearDist<70?'WILDLIFE: '+near.age+' '+near.quality+' '+near.type:'WILDLIFE: --';
+ updatePopulation(dt);
 }
-
-// Moving sun and day/night
 function updateWorld(dt){
  simTime+=dt*.035;if(simTime>=24)simTime=0;
  const hour=Math.floor(simTime),minute=Math.floor((simTime-hour)*60);
  $('clock').textContent='TIME: '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
- const angle=(simTime-6)/24*Math.PI*2;
- const daylight=Math.max(0,Math.sin(angle));
- const sunX=Math.cos(angle)*105,sunY=Math.max(-12,Math.sin(angle)*100),sunZ=25;
- sun.position.set(sunX,sunY,sunZ);
- sun.intensity=.12+daylight*(weatherType==='storm'?.45:1.55);
+ const angle=(simTime-6)/24*Math.PI*2,daylight=Math.max(0,Math.sin(angle));
+ sun.position.set(Math.cos(angle)*105,Math.max(-12,Math.sin(angle)*100),25);
+ sun.intensity=.12+daylight*(['storm','blizzard'].includes(weatherType)?.55:1.6);
  const sky=new THREE.Color().setRGB(.08+daylight*.48,.12+daylight*.55,.14+daylight*.57);
  if(selectedMap==='snow')sky.lerp(new THREE.Color(0x9ebbd0),.42);
  if(selectedMap==='desert')sky.lerp(new THREE.Color(0xe1ad70),.38);
  if(selectedMap==='river')sky.lerp(new THREE.Color(0x8baeb1),.22);
  if(simTime<7||simTime>18)sky.lerp(new THREE.Color(0x172438),.55);
- if(weatherType==='fog'||weatherType==='storm'||weatherType==='blizzard'||weatherType==='dust')sky.lerp(new THREE.Color(0x777d7a),.28);
+ if(['fog','storm','blizzard','dust'].includes(weatherType))sky.lerp(new THREE.Color(0x777d7a),.3);
  scene.background.copy(sky);scene.fog.color.copy(sky);
- birdTimer-=dt;if(birdTimer<=0){if(daylight>.25&&Math.random()<.8&&selectedMap!=='snow')soundBird();birdTimer=12+Math.random()*22;}
+ birdTimer-=dt;if(birdTimer<=0){if(daylight>.25&&Math.random()<.8&&selectedMap!=='snow'&&selectedMap!=='desert')soundBird();birdTimer=rand(12,28);}
 }
-
-// Menus and hunt state
-function hideScreens(){for(const id of ['start','mapScreen','gunScreen','pauseScreen'])$(id).style.display='none';}
+function hideScreens(){for(const id of ['start','mapScreen','gunScreen','pauseScreen','resultsScreen','recordsScreen'])$(id).style.display='none';}
 function pauseGame(){
- if(!running)return;running=false;paused=true;aiming=false;mouseDown=false;mouseAim=false;
+ if(!running)return;running=false;paused=true;mouseDown=false;mouseAim=false;aiming=false;
  $('scopeOverlay').style.display='none';$('binocularOverlay').style.display='none';
- $('pauseScreen').style.display='flex';
+ $('pauseScreen').style.display='flex';saveWorld(true);
  if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();
 }
 function resumeGame(){
- $('pauseScreen').style.display='none';paused=false;running=true;clock.start();animate();
+ hideScreens();paused=false;running=true;clock.start();animate();
 }
-function openMapSelection(){hideScreens();$('mapScreen').style.display='flex';}
-function beginHunt(){
- applyMap(selectedMap);updateGun();makeAudio();hideScreens();running=true;paused=false;
- $('message').textContent='Explore your region. Watch for wildlife.';clock.start();animate();
+function showRecords(){
+ $('recordsList').innerHTML=records.length?records.slice().reverse().map((r,i)=>'<div class="result"><b>'+r.species+'</b> · '+r.quality+'<br>'+r.age+' · '+r.weight+' lb · Score '+r.score+'<br><small>'+r.date+'</small></div>').join(''):'<p>No harvests recorded yet.</p>';
+ $('recordsScreen').style.display='flex';
 }
-$('startButton').onclick=openMapSelection;
-$('mapBack').onclick=()=>{hideScreens();$('start').style.display='flex';};
-$('mapNext').onclick=()=>{hideScreens();$('gunScreen').style.display='flex';};
-$('gunBack').onclick=openMapSelection;
-$('beginHunt').onclick=beginHunt;
-$('resumeButton').onclick=resumeGame;
-$('changeLoadout').onclick=openMapSelection;
-$('mainMenuButton').onclick=()=>{running=false;paused=false;hideScreens();$('start').style.display='flex';};
-document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{
- selectedMap=b.dataset.map;document.querySelectorAll('[data-map]').forEach(x=>x.classList.toggle('selected',x===b));
-});
-document.querySelectorAll('[data-gun]').forEach(b=>b.onclick=()=>{
- selectedGun=b.dataset.gun;document.querySelectorAll('[data-gun]').forEach(x=>x.classList.toggle('selected',x===b));
- $('gunStats').textContent=guns[selectedGun].capacity+'-round magazine · '+Math.round(72/guns[selectedGun].zoom)+'× optics · '+(guns[selectedGun].speed>1?'quick handling':guns[selectedGun].speed<.9?'heavy handling':'balanced handling');
-});
-
+function beginHunt(useSaved=false){
+ if(!worldData)worldData=newWorld(selectedMap,selectedGun);
+ if(useSaved){selectedMap=worldData.map;selectedGun=worldData.gun;simTime=worldData.simTime||8;harvests=worldData.harvests||0;credits=worldData.credits||0;records=worldData.records||[];spawnQueue=worldData.spawnQueue||[];}
+ else{worldData=newWorld(selectedMap,selectedGun);harvests=0;credits=0;records=[];spawnQueue=[];}
+ applyMap(selectedMap);updateGun();clearAnimals();
+ if(useSaved&&worldData.animals&&worldData.animals.length){
+  for(const a of worldData.animals)createAnimal(a.type,a.x,a.z,a);
+ }else{
+  const spots=[[-17,-32],[21,-62],[-30,-105],[32,-135],[12,48],[-42,-58],[45,-20],[-8,-155]];
+  populations[selectedMap].forEach((t,i)=>createAnimal(t,spots[i][0],spots[i][1]));
+ }
+ const pos=useSaved?worldData.player:{x:0,z:8,yaw:0,pitch:0};
+ camera.position.set(pos.x||0,terrainHeight(pos.x||0,pos.z||8)+1.75,pos.z||8);yaw=pos.yaw||0;pitch=pos.pitch||0;
+ if(useSaved&&worldData.weather){weatherName=worldData.weather.name;weatherType=worldData.weather.type;weatherTimer=worldData.weather.remaining||100;windSpeed=worldData.weather.wind||5;windDirection=worldData.weather.direction||'SW';}
+ else setWeather(true);
+ $('weather').textContent='WEATHER: '+weatherName;$('wind').textContent='WIND: '+windDirection+' '+Math.round(windSpeed)+' MPH';
+ $('harvests').textContent='HARVESTS: '+harvests;$('money').textContent='CREDITS: '+credits;
+ makeAudio();hideScreens();running=true;paused=false;say('Your saved wilderness is ready. Good hunting.');clock.start();saveWorld(true);animate();
+}
 function update(dt){
- fpsFrames++;fpsElapsed+=dt;if(fpsElapsed>=.5){$('fps').textContent='FPS: '+Math.round(fpsFrames/fpsElapsed);fpsFrames=0;fpsElapsed=0;}
+ fpsFrames++;fpsElapsed+=dt;if(fpsElapsed>=.6){$('fps').textContent='FPS: '+Math.round(fpsFrames/fpsElapsed);fpsFrames=0;fpsElapsed=0;}
  updatePlayer(dt);updateAnimals(dt);updateWorld(dt);updateWeather(dt);
  shotCooldown=Math.max(0,shotCooldown-dt);
  if(reloading){reloadTimer-=dt;if(reloadTimer<=0){const n=Math.min(currentGun.capacity-ammo,reserve);ammo+=n;reserve-=n;reloading=false;updateAmmo();say('Reload complete.');}}
  if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)$('message').textContent='Explore your region. Watch for wildlife.';}
+ saveTimer+=dt;if(saveTimer>15){saveTimer=0;saveWorld();}
 }
 function animate(){
  if(!running)return;requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
- try{update(dt);renderer.render(scene,camera);}catch(e){showError('The game encountered a graphics problem. Please reload the page.');}
+ try{update(dt);renderer.render(scene,camera);}catch(e){showError('The game encountered a graphics problem. Reload the page.');}
 }
+
+if(renderer){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x91aeb3);scene.fog=new THREE.Fog(0x91aeb3,65,230);
+ camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,450);camera.position.set(0,2,8);camera.rotation.order='YXZ';scene.add(camera);
+ clock=new THREE.Clock();
+ ambient=new THREE.HemisphereLight(0xc8d9d1,0x35412c,1.2);scene.add(ambient);
+ sun=new THREE.DirectionalLight(0xffe2b5,1.5);sun.position.set(-45,75,30);scene.add(sun);
+ createTerrain();createForest();makeWeatherParticles();
+ const trail=new THREE.Mesh(new THREE.PlaneGeometry(5,240),new THREE.MeshStandardMaterial({color:0x82775a,roughness:1}));
+ trail.rotation.x=-Math.PI/2;trail.position.set(0,.02,0);scene.add(trail);
+ water=new THREE.Mesh(new THREE.CircleGeometry(1,48),new THREE.MeshStandardMaterial({color:0x376f80,roughness:.22,metalness:.18,transparent:true,opacity:.9}));
+ water.rotation.x=-Math.PI/2;water.scale.set(39,24,1);water.position.set(55,.03,-85);scene.add(water);
+ const mountainMat=new THREE.MeshStandardMaterial({color:0x52665c,roughness:1});
+ for(let i=0;i<13;i++){const h=24+Math.random()*35,r=13+Math.random()*15,m=new THREE.Mesh(new THREE.ConeGeometry(r,h,6),mountainMat);const a=i/13*Math.PI*2;m.position.set(Math.cos(a)*205,h/2-1,Math.sin(a)*205);scene.add(m);}
+}
+
+$('startButton')?.addEventListener('click',()=>{$('mapScreen').style.display='flex';$('start').style.display='none';});
+$('newButton').onclick=()=>{$('mapScreen').style.display='flex';$('start').style.display='none';};
+$('continueButton').onclick=()=>{if(worldData)beginHunt(true);};
+$('mapBack').onclick=()=>{$('mapScreen').style.display='none';$('start').style.display='flex';};
+$('mapNext').onclick=()=>{$('mapScreen').style.display='none';$('gunScreen').style.display='flex';};
+$('gunBack').onclick=()=>{$('gunScreen').style.display='none';$('mapScreen').style.display='flex';};
+$('beginHunt').onclick=()=>beginHunt(false);
+$('resumeButton').onclick=resumeGame;
+$('mainMenuButton').onclick=()=>{saveWorld(true);hideScreens();$('start').style.display='flex';paused=false;};
+$('resultsButton').onclick=showRecords;
+$('claimClose').onclick=()=>{hideScreens();running=true;paused=false;clock.start();animate();};
+$('recordsButton').onclick=showRecords;
+$('recordsClose').onclick=()=>{$('recordsScreen').style.display='none';$('start').style.display='flex';};
+$('mapGrid').querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{selectedMap=b.dataset.map;$('mapGrid').querySelectorAll('[data-map]').forEach(x=>x.classList.toggle('selected',x===b));});
+$('gunGrid').querySelectorAll('[data-gun]').forEach(b=>b.onclick=()=>{
+ selectedGun=b.dataset.gun;$('gunGrid').querySelectorAll('[data-gun]').forEach(x=>x.classList.toggle('selected',x===b));
+ const g=guns[selectedGun];$('gunStats').textContent=g.capacity+'-round magazine · '+Math.round(72/g.zoom)+'× optics · '+(g.speed>1?'quick handling':g.speed<.9?'heavy handling':'balanced handling');
+});
+window.addEventListener('beforeunload',()=>{saveWorld(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWorld(true);});
 window.addEventListener('resize',()=>{if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 updateAmmo();
-}
+initializeSave();
 </script>
 </body>
 </html>
