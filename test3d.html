@@ -4,66 +4,54 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WILDERNESS - 3D TEST</title>
-
+<title>WILDERNESS: THE HUNT - 3D TEST</title>
 <style>
-html, body {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #18251c;
-  color: white;
-  font-family: Arial, sans-serif;
+html,body {
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#18251c;
+  color:white;
+  font-family:Arial,sans-serif;
 }
-
-canvas {
-  display: block;
-}
-
+canvas {display:block}
 #hud {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  padding: 12px;
-  background: rgba(0,0,0,0.65);
-  border: 1px solid #c5b98c;
-  border-radius: 5px;
-  font-size: 13px;
-  line-height: 1.7;
-  pointer-events: none;
-  z-index: 2;
+  position:fixed;
+  top:12px;
+  left:12px;
+  padding:12px;
+  background:rgba(0,0,0,.7);
+  border:1px solid #c5b98c;
+  border-radius:5px;
+  font-size:13px;
+  line-height:1.7;
+  z-index:2;
+  pointer-events:none;
 }
-
-#status {
-  color: #b9f39c;
-  font-weight: bold;
-}
-
+#status {color:#b9f39c;font-weight:bold}
 #error {
-  display: none;
-  position: fixed;
-  inset: 10px;
-  z-index: 5;
-  background: #241414;
-  color: white;
-  padding: 20px;
-  overflow: auto;
-  white-space: pre-wrap;
+  display:none;
+  position:fixed;
+  inset:10px;
+  z-index:5;
+  background:#241414;
+  color:white;
+  padding:20px;
+  overflow:auto;
+  white-space:pre-wrap;
 }
 </style>
 </head>
-
 <body>
 
 <div id="hud">
   <strong>WILDERNESS: THE HUNT</strong><br>
   THREE-DIMENSIONAL ENGINE TEST<br>
-  <span id="status">Loading 3D world...</span><br>
+  <span id="status">Loading Three.js...</span><br>
   LEFT STICK: MOVE<br>
   RIGHT STICK: LOOK
 </div>
-
 <div id="error"></div>
 
 <script type="module">
@@ -71,239 +59,189 @@ import * as THREE from
   'https://unpkg.com/three@0.180.0/build/three.module.js';
 
 try {
-
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x91b5c5);
-  scene.fog = new THREE.Fog(0x91b5c5, 35, 130);
+  scene.fog = new THREE.Fog(0x91b5c5,35,130);
 
   const camera = new THREE.PerspectiveCamera(
-    70,
-    window.innerWidth / window.innerHeight,
-    0.1,
-    300
+    70,window.innerWidth/window.innerHeight,0.1,300
   );
-
-  camera.position.set(0, 2, 9);
-  camera.lookAt(0, 1, 0);
+  camera.position.set(0,2,9);
 
   const renderer = new THREE.WebGLRenderer({
-    antialias: false,
-    powerPreference: "default"
+    antialias:false,
+    powerPreference:"default"
   });
-
-  renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio || 1, 1.25)
-  );
-
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+  renderer.setSize(window.innerWidth,window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-
   document.body.appendChild(renderer.domElement);
 
-  // Lighting
-  scene.add(
-    new THREE.HemisphereLight(0xddeeff, 0x455332, 2.2)
-  );
+  scene.add(new THREE.HemisphereLight(0xddeeff,0x455332,2.2));
 
-  const sun = new THREE.DirectionalLight(0xffe6bd, 2.5);
-  sun.position.set(-20, 35, 15);
+  const sun = new THREE.DirectionalLight(0xffe6bd,2.5);
+  sun.position.set(-20,35,15);
   scene.add(sun);
 
-  // Ground
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(250, 250),
-    new THREE.MeshStandardMaterial({
-      color: 0x526b3b,
-      roughness: 1
-    })
+    new THREE.PlaneGeometry(250,250),
+    new THREE.MeshStandardMaterial({color:0x526b3b})
   );
-
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.1;
+  ground.rotation.x=-Math.PI/2;
+  ground.position.y=-0.1;
   scene.add(ground);
 
-  // Dirt trail
   const trail = new THREE.Mesh(
-    new THREE.PlaneGeometry(7, 180),
-    new THREE.MeshStandardMaterial({
-      color: 0x927b55,
-      roughness: 1
-    })
+    new THREE.PlaneGeometry(7,180),
+    new THREE.MeshStandardMaterial({color:0x927b55})
   );
-
-  trail.rotation.x = -Math.PI / 2;
-  trail.position.set(0, 0.01, -35);
+  trail.rotation.x=-Math.PI/2;
+  trail.position.set(0,0.01,-35);
   scene.add(trail);
 
-  // Trees
-  function createTree(x, z, size) {
-
+  function createTree(x,z,size) {
     const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.2, 0.32, 3, 8),
-      new THREE.MeshStandardMaterial({ color: 0x60402a })
+      new THREE.CylinderGeometry(0.2,0.32,3,8),
+      new THREE.MeshStandardMaterial({color:0x60402a})
     );
-
-    trunk.position.set(x, 1.5, z);
-    trunk.scale.set(size, size, size);
+    trunk.position.set(x,1.5*size,z);
+    trunk.scale.set(size,size,size);
     scene.add(trunk);
 
     const leaves = new THREE.Mesh(
-      new THREE.ConeGeometry(1.8, 4.5, 8),
-      new THREE.MeshStandardMaterial({
-        color: 0x244b2c,
-        roughness: 1
-      })
+      new THREE.ConeGeometry(1.8,4.5,8),
+      new THREE.MeshStandardMaterial({color:0x244b2c})
     );
-
-    leaves.position.set(x, 4.2 * size, z);
-    leaves.scale.set(size, size, size);
+    leaves.position.set(x,4.2*size,z);
+    leaves.scale.set(size,size,size);
     scene.add(leaves);
   }
 
-  for (let i = 0; i < 100; i++) {
-
-    const side = Math.random() < 0.5 ? -1 : 1;
-
+  for(let i=0;i<100;i++) {
+    const side=Math.random()<0.5?-1:1;
     createTree(
-      side * (6 + Math.random() * 35),
-      -Math.random() * 110,
-      0.8 + Math.random() * 0.7
+      side*(6+Math.random()*35),
+      -Math.random()*110,
+      0.8+Math.random()*0.7
     );
   }
 
-  // Rotating gold cube
   const cube = new THREE.Mesh(
-    new THREE.BoxGeometry(1.5, 1.5, 1.5),
-    new THREE.MeshStandardMaterial({
-      color: 0xd9a94f,
-      roughness: 0.4
-    })
+    new THREE.BoxGeometry(1.5,1.5,1.5),
+    new THREE.MeshStandardMaterial({color:0xd9a94f})
   );
-
-  cube.position.set(0, 1.2, -4);
+  cube.position.set(0,1.2,-4);
   scene.add(cube);
 
   // Simple 3D deer
   const deer = new THREE.Group();
+  const brown = new THREE.MeshStandardMaterial({color:0x80502e});
 
-  const brown = new THREE.MeshStandardMaterial({
-    color: 0x80502e,
-    roughness: 1
-  });
-
-  function deerPart(geometry, material, x, y, z) {
-    const part = new THREE.Mesh(geometry, material);
-    part.position.set(x, y, z);
+  function deerPart(geometry,material,x,y,z) {
+    const part=new THREE.Mesh(geometry,material);
+    part.position.set(x,y,z);
     deer.add(part);
     return part;
   }
 
   deerPart(
-    new THREE.SphereGeometry(0.65, 16, 12),
-    brown, 0, 1.15, 0
-  ).scale.set(1.5, 0.8, 0.7);
+    new THREE.SphereGeometry(0.65,16,12),
+    brown,0,1.15,0
+  ).scale.set(1.5,0.8,0.7);
 
   deerPart(
-    new THREE.CylinderGeometry(0.17, 0.24, 0.85, 10),
-    brown, 0.65, 1.65, 0
-  ).rotation.z = -0.45;
+    new THREE.CylinderGeometry(0.17,0.24,0.85,10),
+    brown,0.65,1.65,0
+  ).rotation.z=-0.45;
 
   deerPart(
-    new THREE.SphereGeometry(0.25, 12, 10),
-    brown, 0.95, 2.05, 0
+    new THREE.SphereGeometry(0.25,12,10),
+    brown,0.95,2.05,0
   );
 
-  const dark = new THREE.MeshStandardMaterial({
-    color: 0x34251b
-  });
+  const dark=new THREE.MeshStandardMaterial({color:0x34251b});
 
-  for (let x of [-0.55, 0.45]) {
-    for (let z of [-0.25, 0.25]) {
+  for(const x of [-0.55,0.45]) {
+    for(const z of [-0.25,0.25]) {
       deerPart(
-        new THREE.CylinderGeometry(0.045, 0.07, 0.85, 7),
-        dark, x, 0.48, z
+        new THREE.CylinderGeometry(0.045,0.07,0.85,7),
+        dark,x,0.48,z
       );
     }
   }
 
-  deer.position.set(5, 0, -13);
+  deer.position.set(5,0,-13);
   scene.add(deer);
 
-  // Camera movement
-  let yaw = 0;
-  let pitch = 0;
-  let lastTime = 0;
+  // Controller movement
+  let yaw=0;
+  let pitch=0;
+  let lastTime=0;
 
   function animate(time) {
-
     requestAnimationFrame(animate);
 
-    const dt = Math.min((time - lastTime) / 1000 || 0, 0.05);
-    lastTime = time;
+    const dt=Math.min((time-lastTime)/1000||0,0.05);
+    lastTime=time;
 
-    cube.rotation.y += dt;
-    cube.rotation.x += dt * 0.4;
+    cube.rotation.y+=dt;
+    cube.rotation.x+=dt*0.4;
+    deer.position.x+=Math.sin(time*0.0005)*dt*0.5;
 
-    deer.position.x += Math.sin(time * 0.0005) * dt * 0.5;
+    const pads=navigator.getGamepads?navigator.getGamepads():[];
 
-    const pads = navigator.getGamepads
-      ? navigator.getGamepads()
-      : [];
+    for(const pad of pads) {
+      if(!pad||!pad.connected) continue;
 
-    for (const pad of pads) {
+      const deadzone=v=>Math.abs(v)<0.15?0:v;
 
-      if (!pad || !pad.connected) continue;
+      const moveSide=deadzone(pad.axes[0]||0);
+      const moveForward=deadzone(pad.axes[1]||0);
+      const lookSide=deadzone(pad.axes[2]||0);
+      const lookUp=deadzone(pad.axes[3]||0);
 
-      const deadzone = v => Math.abs(v) < 0.15 ? 0 : v;
+      yaw-=lookSide*dt*2;
+      pitch-=lookUp*dt*1.5;
+      pitch=THREE.MathUtils.clamp(pitch,-0.8,0.8);
 
-      const moveSide = deadzone(pad.axes[0] || 0);
-      const moveForward = deadzone(pad.axes[1] || 0);
-      const lookSide = deadzone(pad.axes[2] || 0);
-      const lookUp = deadzone(pad.axes[3] || 0);
+      // Up moves forward; down moves backward.
+      camera.position.x+=(
+        Math.sin(yaw)*moveForward+
+        Math.cos(yaw)*moveSide
+      )*dt*7;
 
-      yaw -= lookSide * dt * 2;
-      pitch -= lookUp * dt * 1.5;
-      pitch = THREE.MathUtils.clamp(pitch, -0.8, 0.8);
-
-      camera.position.x +=
-        (Math.sin(yaw) * -moveForward +
-         Math.cos(yaw) * moveSide) * dt * 7;
-
-      camera.position.z +=
-        (Math.cos(yaw) * -moveForward -
-         Math.sin(yaw) * moveSide) * dt * 7;
+      camera.position.z+=(
+        Math.cos(yaw)*moveForward-
+        Math.sin(yaw)*moveSide
+      )*dt*7;
 
       break;
     }
 
-    camera.rotation.order = "YXZ";
-    camera.rotation.y = yaw;
-    camera.rotation.x = pitch;
+    camera.rotation.order="YXZ";
+    camera.rotation.y=yaw;
+    camera.rotation.x=pitch;
 
-    renderer.render(scene, camera);
+    renderer.render(scene,camera);
   }
 
-  document.getElementById("status").textContent =
+  document.getElementById("status").textContent=
     "3D WORLD LOADED SUCCESSFULLY";
 
   requestAnimationFrame(animate);
 
-  window.addEventListener("resize", () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+  window.addEventListener("resize",()=>{
+    camera.aspect=window.innerWidth/window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(window.innerWidth,window.innerHeight);
   });
 
-} catch (err) {
-
-  const box = document.getElementById("error");
-  box.style.display = "block";
-  box.textContent = "3D ENGINE ERROR:\n" + err.message;
-
-  document.getElementById("status").textContent =
-    "ENGINE FAILED TO START";
+} catch(err) {
+  const box=document.getElementById("error");
+  box.style.display="block";
+  box.textContent="3D ENGINE ERROR:\n"+err.message;
+  document.getElementById("status").textContent="ENGINE FAILED";
 }
 </script>
-
 </body>
 </html>
