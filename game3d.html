@@ -4,13 +4,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>WILDERNESS: THE HUNT v0.3.0</title>
+<title>WILDERNESS: THE HUNT v0.4.0</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;color:white;font-family:Arial,sans-serif}
 #game{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:1px 2px 3px #000}
 #top{position:absolute;top:14px;left:16px;font-size:13px;line-height:1.6}
+#fps{color:#d7e6b7;font-weight:bold}
 #brand{font-size:20px;font-weight:bold;letter-spacing:2px;color:#e7e4c9}
 #ammo{position:absolute;right:20px;bottom:22px;text-align:right;font-size:25px;font-weight:bold}
 #ammo small{font-size:12px;font-weight:normal}
@@ -24,6 +25,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;col
 #scopeHorizontal{height:1px;width:100%}
 #scopeDot{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#161b15;transform:translate(-50%,-50%)}
 #scopeLabel{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);font-size:10px;color:#ddd;letter-spacing:2px}
+#binocularOverlay{display:none;position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 0 36%,rgba(0,0,0,.97) 37% 100%)}
+#binocularLenses{position:absolute;left:50%;top:50%;width:min(82vw,78vh);height:min(42vw,40vh);transform:translate(-50%,-50%);display:flex;gap:0}
+.binLens{flex:1;border:5px solid #171916;border-radius:50%;box-shadow:0 0 0 3px #77765f,inset 0 0 22px #000;background:radial-gradient(circle,transparent 65%,#000 100%)}
+#binocularLabel{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);font-size:11px;color:#ddd;letter-spacing:2px;white-space:nowrap}
 #start,#error{position:fixed;inset:0;background:#101a16ed;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:5}
 .panel{max-width:520px}
 .panel h1{font-size:30px;letter-spacing:3px;margin:0 0 8px}
@@ -38,7 +43,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;col
 <div id="hud">
  <div id="top">
   <div id="brand">WILDERNESS</div>
-  <div>THE HUNT · v0.3.0</div>
+  <div>THE HUNT · v0.4.0</div>
+  <div id="fps">FPS: --</div>
   <div id="wind">WIND: SW 5 MPH</div>
   <div id="clock">TIME: 08:00</div>
   <div id="weather">WEATHER: CLEAR</div>
@@ -47,7 +53,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;col
  <div id="crosshair">+</div>
  <div id="message">Explore the wilderness. Watch for deer.</div>
  <div id="ammo"><span id="mag">5</span> <small>/ <span id="reserve">25</span><br>RIFLE</small></div>
- <div id="help">LEFT STICK: MOVE · RIGHT STICK: LOOK · LT: SCOPE · RT: FIRE · X: RELOAD · A: HARVEST</div>
+ <div id="help">LEFT STICK: MOVE · RIGHT STICK: LOOK · LT: SCOPE · Y: BINOCULARS · RT: FIRE · X: RELOAD · A: HARVEST</div>
 </div>
 
 <div id="scopeOverlay">
@@ -58,13 +64,20 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;col
   <div id="scopeLabel">WILDERNESS OPTICS</div>
  </div>
 </div>
+<div id="binocularOverlay">
+ <div id="binocularLenses">
+  <div class="binLens"></div>
+  <div class="binLens"></div>
+ </div>
+ <div id="binocularLabel">8× FIELD BINOCULARS · PRESS Y / B TO LOWER</div>
+</div>
 
 <div id="start">
  <div class="panel">
   <h1>WILDERNESS</h1>
-  <p>THE HUNT · v0.3.0</p>
-  <p>Explore the forest, spot bucks, does, and fawns, and use your rifle scope to line up your shot.</p>
-  <p>Xbox: Left stick move · Right stick look · LT aim · RT fire · X reload · A harvest.</p>
+  <p>THE HUNT · v0.4.0</p>
+  <p>Explore the forest, spot bucks, does, and fawns. Use LT for the scope and Y for 8× binoculars. Shot placement matters: follow blood trails after poor hits.</p>
+  <p>Xbox: Left stick move · Right stick look · LT scope · Y binoculars · RT fire · X reload · A harvest.</p>
   <button id="startButton">ENTER THE WILDERNESS</button>
  </div>
 </div>
@@ -86,6 +99,7 @@ const errorScreen=document.getElementById('error');
 const message=document.getElementById('message');
 const scopeOverlay=document.getElementById('scopeOverlay');
 const crosshair=document.getElementById('crosshair');
+const binocularOverlay=document.getElementById('binocularOverlay');
 
 let scene,camera,renderer,clock;
 let running=false,yaw=0,pitch=0;
@@ -93,7 +107,9 @@ let ammo=5,reserve=25,harvests=0;
 let reloading=false,reloadTimer=0,shotCooldown=0;
 let simTime=8,messageTimer=0,stepTimer=0,birdTimer=0;
 let deerList=[],keys={},previousButtons=[];
-let mouseDown=false,mouseAim=false,audio=null,aiming=false;
+let mouseDown=false,mouseAim=false,audio=null,aiming=false,binoculars=false;
+let fpsFrames=0,fpsElapsed=0,fpsValue=0;
+const bloodMarks=[];
 let windDirection='SW',windSpeed=5;
 
 function showError(text){
@@ -343,7 +359,6 @@ const darkMetal=new THREE.MeshStandardMaterial({color:0x111715,roughness:.4,meta
 const gunWood=new THREE.MeshStandardMaterial({color:0x65452b,roughness:.72});
 const woodDark=new THREE.MeshStandardMaterial({color:0x392a1c,roughness:.8});
 
-// Wooden buttstock
 const stock=new THREE.Mesh(new THREE.BoxGeometry(.2,.22,.62),gunWood);
 stock.position.set(.12,-.25,-.08);
 rifle.add(stock);
@@ -351,29 +366,24 @@ const stockEnd=new THREE.Mesh(new THREE.BoxGeometry(.22,.24,.08),darkMetal);
 stockEnd.position.set(.12,-.25,.24);
 rifle.add(stockEnd);
 
-// Main receiver
 const receiver=new THREE.Mesh(new THREE.BoxGeometry(.19,.19,.42),gunMetal);
 receiver.position.set(.12,-.20,-.48);
 rifle.add(receiver);
 
-// Wooden fore-end
 const foreEnd=new THREE.Mesh(new THREE.BoxGeometry(.17,.16,.48),gunWood);
 foreEnd.position.set(.12,-.23,-.85);
 rifle.add(foreEnd);
 
-// Long rifle barrel
 const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.052,1.05,10),darkMetal);
 barrel.rotation.x=Math.PI/2;
 barrel.position.set(.12,-.13,-1.30);
 rifle.add(barrel);
 
-// Muzzle end
 const muzzle=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.12,10),gunMetal);
 muzzle.rotation.x=Math.PI/2;
 muzzle.position.set(.12,-.13,-1.84);
 rifle.add(muzzle);
 
-// Scope tube and rings
 const scopeTube=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.48,12),gunMetal);
 scopeTube.rotation.x=Math.PI/2;
 scopeTube.position.set(.12,-.035,-.62);
@@ -392,7 +402,6 @@ scopeLens.rotation.x=Math.PI/2;
 scopeLens.position.set(.12,-.035,-.88);
 rifle.add(scopeLens);
 
-// Trigger guard and trigger
 const guard=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,5,12,Math.PI),darkMetal);
 guard.position.set(.12,-.34,-.48);
 guard.rotation.y=Math.PI/2;
@@ -401,7 +410,6 @@ const trigger=new THREE.Mesh(new THREE.BoxGeometry(.018,.09,.025),gunMetal);
 trigger.position.set(.12,-.34,-.48);
 rifle.add(trigger);
 
-// Small bolt detail
 const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.16,8),gunMetal);
 bolt.rotation.z=Math.PI/2;
 bolt.position.set(.23,-.17,-.47);
@@ -416,6 +424,10 @@ const deerDarkMat=new THREE.MeshStandardMaterial({color:0x573b29,roughness:1});
 const deerCreamMat=new THREE.MeshStandardMaterial({color:0xc4a27a,roughness:1});
 const antlerMat=new THREE.MeshStandardMaterial({color:0xb5a27f,roughness:1});
 const fawnSpotMat=new THREE.MeshStandardMaterial({color:0xe2d0a7,roughness:1});
+const deerEyeMat=new THREE.MeshStandardMaterial({color:0x100d09,roughness:.25});
+const hoofMat=new THREE.MeshStandardMaterial({color:0x211b16,roughness:1});
+const bloodMat=new THREE.MeshStandardMaterial({color:0x4b0808,roughness:1});
+const bloodGeometry=new THREE.SphereGeometry(1,7,5);
 
 function addAntlerBeam(group,side,size){
  const baseX=side*.13,baseY=2.17,baseZ=-.69;
@@ -441,85 +453,56 @@ function addAntlerBeam(group,side,size){
 
 function createDeer(x,z,type){
  const group=new THREE.Group();
- const isFawn=type==='FAWN';
- const scale=isFawn?.58:1;
- const bodyMat=isFawn?new THREE.MeshStandardMaterial({color:0xa9784e,roughness:1}):deerBodyMat;
-
- const body=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),bodyMat);
- body.scale.set(.36,.42,.72);
- body.position.set(0,1.15,0);
- group.add(body);
-
- const chest=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),bodyMat);
- chest.scale.set(.29,.48,.34);
- chest.position.set(0,1.18,-.43);
- group.add(chest);
-
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,.68,7),bodyMat);
- neck.position.set(0,1.56,-.48);
- neck.rotation.x=-.38;
- group.add(neck);
-
- const head=new THREE.Mesh(new THREE.SphereGeometry(.19,8,6),bodyMat);
- head.scale.set(.8,1,.95);
- head.position.set(0,1.92,-.72);
- group.add(head);
-
- const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.11,7,5),deerCreamMat);
- muzzle.scale.set(1,.7,1.25);
- muzzle.position.set(0,1.83,-.91);
- group.add(muzzle);
-
- for(const side of [-1,1]){
-  const ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,5),deerDarkMat);
-  ear.position.set(side*.22,2.02,-.59);
-  ear.rotation.z=side*-.75;
-  group.add(ear);
+ const isFawn=type==='FAWN',scale=isFawn?.62:1;
+ const coat=isFawn?new THREE.MeshStandardMaterial({color:0xb98255,roughness:1}):new THREE.MeshStandardMaterial({color:type==='DOE'?0x805333:0x91613b,roughness:1});
+ const dark=new THREE.MeshStandardMaterial({color:0x493323,roughness:1});
+ const cream=new THREE.MeshStandardMaterial({color:0xd1b58e,roughness:1});
+ function ellipsoid(parent,mat,pos,size,detail=12){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,detail,Math.max(8,detail-3)),mat);
+  m.position.set(...pos);m.scale.set(...size);parent.add(m);return m;
  }
+ ellipsoid(group,coat,[0,1.16,.05],[.36,.39,.68],16);
+ ellipsoid(group,coat,[0,1.18,-.39],[.31,.43,.34],14);
+ ellipsoid(group,coat,[0,1.18,.43],[.35,.42,.34],14);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.22,.72,10),coat);
+ neck.position.set(0,1.53,-.48);neck.rotation.x=-.48;group.add(neck);
+ ellipsoid(group,coat,[0,1.91,-.76],[.145,.19,.27],14);
+ ellipsoid(group,cream,[0,1.82,-.98],[.105,.085,.16],12);
+ ellipsoid(group,dark,[0,1.84,-1.09],[.055,.045,.055],10);
+ for(const side of [-1,1]){
+  ellipsoid(group,deerEyeMat,[side*.139,1.96,-.86],[.027,.032,.025],8);
+  const ear=ellipsoid(group,coat,[side*.22,2.03,-.65],[.075,.22,.12],10);
+  ear.rotation.z=side*-.72;
+  ellipsoid(group,dark,[side*.225,2.04,-.65],[.043,.15,.035],8).rotation.z=side*-.72;
+ }
+ ellipsoid(group,cream,[0,1.48,-.34],[.13,.25,.055],10);
+ ellipsoid(group,cream,[0,1.23,.69],[.17,.2,.075],10);
+ const tail=ellipsoid(group,cream,[0,1.39,.76],[.085,.15,.12],9);tail.rotation.x=-.4;
 
  let antlerSize=0;
  if(type==='BUCK'){
   antlerSize=.65+Math.random()*.8;
-  addAntlerBeam(group,-1,antlerSize);
-  addAntlerBeam(group,1,antlerSize);
+  addAntlerBeam(group,-1,antlerSize);addAntlerBeam(group,1,antlerSize);
  }
-
- // Fawn spots
  if(isFawn){
-  for(let row=0;row<2;row++){
-   for(let i=0;i<4;i++){
-    const spot=new THREE.Mesh(new THREE.SphereGeometry(.035,5,4),fawnSpotMat);
-    spot.position.set((i-1.5)*.12,1.36+row*.13,.12+row*.12);
-    group.add(spot);
-   }
+  for(let row=0;row<3;row++)for(let i=0;i<5;i++){
+   ellipsoid(group,fawnSpotMat,[(i-2)*.105,1.34+row*.105,.05+row*.16],[.027,.022,.035],7);
   }
  }
-
  const legs=[];
- for(const sx of [-.22,.22]){
-  for(const sz of [-.48,.48]){
-   const leg=new THREE.Group();
-   const upper=new THREE.Mesh(new THREE.CylinderGeometry(.055,.045,.38,6),bodyMat);
-   upper.position.y=-.18;
-   leg.add(upper);
-   const lower=new THREE.Mesh(new THREE.CylinderGeometry(.035,.025,.38,6),deerDarkMat);
-   lower.position.y=-.54;
-   leg.add(lower);
-   leg.position.set(sx,.72,sz);
-   group.add(leg);
-   legs.push(leg);
-  }
+ for(const sx of [-.23,.23])for(const sz of [-.43,.43]){
+  const leg=new THREE.Group();leg.position.set(sx,.82,sz);group.add(leg);
+  const upper=new THREE.Mesh(new THREE.CylinderGeometry(.055,.043,.42,8),coat);upper.position.y=-.21;leg.add(upper);
+  const knee=new THREE.Group();knee.position.y=-.40;leg.add(knee);
+  const lower=new THREE.Mesh(new THREE.CylinderGeometry(.034,.024,.38,8),dark);lower.position.y=-.18;knee.add(lower);
+  const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.09,6),hoofMat);hoof.position.set(0,-.39,-.012);knee.add(hoof);
+  legs.push({upper:leg,knee});
  }
-
- group.scale.setScalar(scale);
- group.position.set(x,0,z);
- scene.add(group);
+ group.scale.setScalar(scale);group.position.set(x,0,z);scene.add(group);
  deerList.push({
-  group,legs,type,antlerSize,alive:true,down:false,
-  speed:.7+Math.random()*.5,
-  direction:Math.random()*Math.PI*2,
-  change:2+Math.random()*4,
-  callTimer:10+Math.random()*20
+  group,legs,type,antlerSize,alive:true,down:false,dead:false,dying:false,injured:false,
+  speed:.7+Math.random()*.5,direction:Math.random()*Math.PI*2,change:2+Math.random()*4,
+  callTimer:10+Math.random()*20,bleedTimer:0,bleedout:0,trailTimer:0,fall:0,alert:0,walkPhase:Math.random()*6
  });
 }
 
@@ -541,6 +524,7 @@ window.addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(e.code==='KeyR')reload();
  if(e.code==='KeyE')harvest();
+ if(e.code==='KeyB')toggleBinoculars();
 });
 window.addEventListener('keyup',e=>keys[e.code]=false);
 
@@ -582,37 +566,70 @@ function reload(){
  say('Reloading...');
  soundReload();
 }
+function toggleBinoculars(){
+ if(aiming)return;
+ binoculars=!binoculars;
+ say(binoculars?'Binoculars raised · 8× magnification':'Binoculars lowered');
+}
+function addBloodDrop(deer){
+ const drop=new THREE.Mesh(bloodGeometry,bloodMat);
+ drop.position.set(deer.group.position.x,.035+Math.random()*.008,deer.group.position.z);
+ const size=.045+Math.random()*.045;drop.scale.set(size,.012,size*1.25);scene.add(drop);bloodMarks.push(drop);
+ if(bloodMarks.length>150){const old=bloodMarks.shift();scene.remove(old);}
+}
+function alertHerd(source){
+ for(const d of deerList){if(d.dead||d.down)continue;
+  const dx=d.group.position.x-source.x,dz=d.group.position.z-source.z,dist=Math.hypot(dx,dz);
+  if(dist<95){d.alert=5+Math.random()*4;d.direction=Math.atan2(-dx,-dz);d.speed=8+Math.random()*2;}
+ }
+}
+function killDeer(d){
+ if(d.dead||d.dying)return;
+ d.alive=false;d.dying=true;d.fall=0;d.speed=0;
+ say('Deer is going down. Follow the blood trail.');
+}
 function shoot(){
  if(shotCooldown>0||reloading)return;
- if(ammo<=0){
-  say('Empty! Press X to reload.');
-  shotCooldown=.5;
-  return;
- }
- ammo--;
- updateAmmo();
- shotCooldown=.35;
- soundShot();
+ if(binoculars){say('Lower your binoculars before firing.');return;}
+ if(ammo<=0){say('Empty! Press X to reload.');shotCooldown=.5;return;}
+ ammo--;updateAmmo();shotCooldown=.35;soundShot();
+ const shotOrigin=camera.position.clone();alertHerd(shotOrigin);
  raycaster.setFromCamera(center,camera);
  const targets=deerList.filter(d=>d.alive).map(d=>d.group);
  const hits=raycaster.intersectObjects(targets,true);
  if(hits.length){
-  let obj=hits[0].object;
+  const hit=hits[0];let obj=hit.object;
   while(obj.parent&&!deerList.some(d=>d.group===obj))obj=obj.parent;
   const deer=deerList.find(d=>d.group===obj);
   if(deer&&deer.alive){
-   deer.alive=false;
-   deer.down=true;
-   say(deer.type+' down! Move close and press A to harvest.');
+   const local=deer.group.worldToLocal(hit.point.clone());
+   const vital=(Math.abs(local.x)<.25&&local.y>.82&&local.y<1.52&&local.z>-.72&&local.z<-.12);
+   const head=(local.y>1.68&&local.z<-.68);
+   deer.injured=true;deer.bleedTimer=0;deer.trailTimer=0;
+   deer.bleedout=vital||head?0:(12+Math.random()*22);
+   deer.alert=10;deer.speed=9+Math.random()*2;
+   const dx=deer.group.position.x-shotOrigin.x,dz=deer.group.position.z-shotOrigin.z;
+   deer.direction=Math.atan2(-dx,-dz);
+   addBloodDrop(deer);
+   if(vital||head){
+    deer.bleedout=1.1+Math.random()*.8;deer.dying=true;deer.alive=false;deer.fall=0;
+    say(head?'Head hit. Deer is going down.':'Vital hit. Follow it and recover your deer.');
+   }
+   else if(local.y>.75&&local.y<1.6){
+    say('Poor hit! Deer is wounded and running. Follow the blood trail.');
+   }
+   else{
+    deer.bleedout=0;say('Grazing hit! Deer may survive. Watch where it runs.');deer.injured=false;
+   }
    return;
   }
  }
- say('Shot fired. Keep your eyes open.');
+ say('Shot fired. The herd is spooked—watch where they run.');
 }
 function harvest(){
  let nearest=null,dist=999;
  for(const d of deerList){
-  if(d.down){
+  if(d.down&&d.dead){
    const distance=camera.position.distanceTo(d.group.position);
    if(distance<dist){dist=distance;nearest=d;}
   }
@@ -636,7 +653,6 @@ function getGamepad(){
  for(const p of pads)if(p)return p;
  return null;
 }
-
 function updateGamepad(dt){
  const p=getGamepad();
  let mx=0,mz=0,padAim=false;
@@ -648,18 +664,16 @@ function updateGamepad(dt){
   if(Math.abs(lookX)>.12)yaw-=lookX*2.3*dt;
   if(Math.abs(lookY)>.12)pitch-=lookY*1.8*dt;
   pitch=Math.max(-1.25,Math.min(1.25,pitch));
-
   padAim=!!(p.buttons[6]&&p.buttons[6].value>.35);
   if(p.buttons[7]&&p.buttons[7].value>.55)shoot();
-
   const now=p.buttons.map(b=>b.pressed);
   if(now[2]&&!previousButtons[2])reload();
   if(now[0]&&!previousButtons[0])harvest();
+  if(now[3]&&!previousButtons[3])toggleBinoculars();
   previousButtons=now;
  }
  return {mx,mz,padAim};
 }
-
 function updatePlayer(dt){
  const pad=updateGamepad(dt);
  let x=pad.mx,z=pad.mz;
@@ -668,7 +682,6 @@ function updatePlayer(dt){
  if(keys.KeyA||keys.ArrowLeft)x-=1;
  if(keys.KeyD||keys.ArrowRight)x+=1;
  if(mouseDown)shoot();
-
  const length=Math.hypot(x,z);
  if(length>1){x/=length;z/=length;}
  const speed=keys.ShiftLeft?9:5.5;
@@ -680,49 +693,57 @@ function updatePlayer(dt){
  camera.position.z=Math.max(-235,Math.min(235,camera.position.z));
  camera.position.y=1.75;
  camera.rotation.set(pitch,yaw,0,'YXZ');
-
  const moving=Math.abs(x)+Math.abs(z)>.15;
  if(moving){
   stepTimer-=dt;
   if(stepTimer<=0){soundFootstep();stepTimer=.48;}
  }else stepTimer=0;
-
- // Hold Xbox LT or right mouse button to use the scope
  aiming=pad.padAim||mouseAim;
- const targetFov=aiming?25:72;
+ if(aiming&&binoculars)binoculars=false;
+ const targetFov=aiming?25:(binoculars?12:72);
  camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,9,dt);
  camera.updateProjectionMatrix();
  scopeOverlay.style.display=aiming?'block':'none';
- crosshair.style.display=aiming?'none':'block';
- rifle.visible=!aiming;
+ binocularOverlay.style.display=binoculars&&!aiming?'block':'none';
+ crosshair.style.display=(aiming||binoculars)?'none':'block';
+ rifle.visible=!aiming&&!binoculars;
 }
-
 function updateDeer(dt){
  for(const d of deerList){
-  if(d.down)continue;
-  const dx=camera.position.x-d.group.position.x;
-  const dz=camera.position.z-d.group.position.z;
+  if(d.dying){
+   d.fall=Math.min(1,d.fall+dt*.85);
+   d.group.rotation.z=-Math.PI*.48*d.fall;
+   d.group.position.y=-.12*d.fall;
+   if(d.fall>=1){d.dying=false;d.dead=true;d.down=true;d.group.rotation.z=-Math.PI*.48;}
+   continue;
+  }
+  if(d.dead||d.down)continue;
+  const dx=camera.position.x-d.group.position.x,dz=camera.position.z-d.group.position.z;
   const distance=Math.hypot(dx,dz);
-
-  if(distance<25){
-   d.direction=Math.atan2(-dx,-dz);
-   d.speed=distance<12?7:5;
-  }else{
+  if(d.alert>0){d.alert-=dt;d.speed=THREE.MathUtils.damp(d.speed,8.5,1.8,dt);}
+  else if(distance<32){d.direction=Math.atan2(dx,dz);d.speed=distance<14?8:5.5;d.alert=1.2;}
+  else{
    d.change-=dt;
    if(d.change<=0){
     d.direction+=(Math.random()-.5)*1.8;
     d.change=2+Math.random()*5;
-    d.speed=.6+Math.random()*1.1;
+    d.speed=.55+Math.random()*1.1;
    }
   }
-
   d.group.position.x+=-Math.sin(d.direction)*d.speed*dt;
   d.group.position.z+=-Math.cos(d.direction)*d.speed*dt;
   d.group.rotation.y=d.direction;
-  const walking=d.speed>1.5;
+  d.walkPhase+=dt*(d.speed>2?11:4);
   for(let i=0;i<d.legs.length;i++){
-   d.legs[i].rotation.x=walking?
-    Math.sin(performance.now()*.009+i*Math.PI)*.48:0;
+   const swing=Math.sin(d.walkPhase+i*Math.PI*.5)*(d.speed>2?.72:.22);
+   d.legs[i].upper.rotation.x=swing;
+   d.legs[i].knee.rotation.x=Math.max(0,Math.sin(d.walkPhase+i*Math.PI*.5+1))*(d.speed>2?.8:.15);
+  }
+  if(d.injured){
+   d.trailTimer-=dt;
+   if(d.trailTimer<=0){addBloodDrop(d);d.trailTimer=.65;}
+   d.bleedout-=dt;
+   if(d.bleedout<=0){killDeer(d);}
   }
   d.callTimer-=dt;
   if(d.callTimer<=0&&distance>15){
@@ -731,7 +752,6 @@ function updateDeer(dt){
   }
  }
 }
-
 function updateWorld(dt){
  simTime+=dt*.035;
  if(simTime>=24)simTime=0;
@@ -748,7 +768,6 @@ function updateWorld(dt){
  sun.intensity=.15+daylight*1.5;
  document.getElementById('weather').textContent=
   daylight<.15?'WEATHER: NIGHT':'WEATHER: CLEAR';
-
  birdTimer-=dt;
  if(birdTimer<=0){
   if(daylight>.25&&Math.random()<.8)soundBird();
@@ -758,22 +777,23 @@ function updateWorld(dt){
   audio.windGain.gain.setTargetAtTime(.07+daylight*.07,audio.ctx.currentTime,.8);
  }
 }
-
 function update(dt){
+ fpsFrames++;fpsElapsed+=dt;
+ if(fpsElapsed>=.5){
+  fpsValue=Math.round(fpsFrames/fpsElapsed);
+  document.getElementById('fps').textContent='FPS: '+fpsValue;
+  fpsFrames=0;fpsElapsed=0;
+ }
  updatePlayer(dt);
  updateDeer(dt);
  updateWorld(dt);
  shotCooldown=Math.max(0,shotCooldown-dt);
-
  if(reloading){
   reloadTimer-=dt;
   if(reloadTimer<=0){
    const amount=Math.min(5-ammo,reserve);
-   ammo+=amount;
-   reserve-=amount;
-   reloading=false;
-   updateAmmo();
-   say('Reload complete.');
+   ammo+=amount;reserve-=amount;reloading=false;
+   updateAmmo();say('Reload complete.');
   }
  }
  if(messageTimer>0){
@@ -781,7 +801,6 @@ function update(dt){
   if(messageTimer<=0)message.textContent='Explore the wilderness. Watch for deer.';
  }
 }
-
 function animate(){
  if(!running)return;
  requestAnimationFrame(animate);
@@ -793,13 +812,11 @@ function animate(){
   showError('The game encountered a graphics problem. Please reload the page.');
  }
 }
-
 window.addEventListener('resize',()=>{
  camera.aspect=window.innerWidth/window.innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(window.innerWidth,window.innerHeight);
 });
-
 document.getElementById('startButton').addEventListener('click',()=>{
  makeAudio();
  startScreen.style.display='none';
@@ -807,7 +824,6 @@ document.getElementById('startButton').addEventListener('click',()=>{
  clock.start();
  animate();
 });
-
 updateAmmo();
 }
 </script>
