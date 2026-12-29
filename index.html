@@ -1,9 +1,359 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>WILDERNESS: THE HUNT</title>
+<style>
+* { box-sizing:border-box; }
+html,body { margin:0;width:100%;height:100%;overflow:hidden;background:#17251c;color:#fff;font-family:Arial,sans-serif; }
+canvas { display:block;width:100%;height:100%; }
+#hud { position:fixed;inset:0;pointer-events:none;text-shadow:1px 2px 3px #000; }
+#logo { position:absolute;top:18px;left:20px;font-weight:bold;letter-spacing:2px;font-size:19px; }
+#logo small { display:block;font-size:10px;margin-top:5px;color:#d4d1bd; }
+#info { position:absolute;right:20px;top:18px;text-align:right;font-size:12px;line-height:1.8; }
+#bottom { position:absolute;left:20px;bottom:18px;font-size:12px;line-height:1.8; }
+#controls { position:absolute;right:20px;bottom:18px;text-align:right;font-size:11px;line-height:1.7; }
+#aim { position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:#fff9; }
+#notice { position:absolute;left:50%;top:65%;transform:translateX(-50%);background:#101a16cc;border:1px solid #b9b18e;padding:10px 14px;border-radius:4px;font-size:12px;text-align:center; }
+#error { display:none;position:fixed;inset:15%;padding:20px;background:#281b17;color:white;border:2px solid #e3b36b;z-index:5;overflow:auto; }
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="hud">
+  <div id="logo">WILDERNESS: THE HUNT<small>FIELD TEST • VERSION 0.2.0</small></div>
+  <div id="info">NORTHERN WOODLAND<br>08:30 AM<br>CLEAR WEATHER</div>
+  <div id="aim">+</div>
+  <div id="bottom">POSITION: 0 / 0<br>STATUS: EXPLORING<br>WILDLIFE: SEARCHING</div>
+  <div id="controls">LEFT STICK: MOVE<br>RIGHT STICK: LOOK<br>A: MOVE FASTER<br>KEYBOARD: WASD + ARROWS</div>
+  <div id="notice">Wilderness is loading...</div>
+</div>
+<div id="error"></div>
 
-\<!DOCTYPE html>
+<script>
+(function () {
+"use strict";
 
-\<html lang="en"> \<head> \<meta charset="UTF-8"> \<meta name="viewport" content="width=device-width, initial-scale=1.0"> \<title>WILDERNESS: THE HUNT\</title> \<style> \* { box-sizing: border-box; } html, body {   margin: 0; width: 100%; height: 100%;   overflow: hidden; background: #101a16;   color: #f1eee2; font-family: Arial, sans-serif; } canvas { display: block; width: 100%; height: 100%; } #hud {   position: fixed; inset: 0; pointer-events: none;   text-shadow: 1px 2px 3px #000; } #brand {   position: absolute; top: 18px; left: 20px;   font-size: 19px; font-weight: bold; letter-spacing: 2px; } #brand small {   display: block; margin-top: 5px; font-size: 10px;   letter-spacing: 3px; color: #c9c3a8; } #status {   position: absolute; top: 20px; right: 20px;   text-align: right; font-size: 12px; line-height: 1.8; } #crosshair {   position: absolute; left: 50%; top: 50%;   transform: translate(-50%,-50%);   font-size: 22px; color: #eee9d8; opacity: .8; } #bottom {   position: absolute; bottom: 18px; left: 20px;   font-size: 12px; line-height: 1.8; } #help {   position: absolute; bottom: 18px; right: 20px;   text-align: right; font-size: 11px; line-height: 1.7;   color: #eee9d8; } #message {   position: absolute; left: 50%; top: 65%;   transform: translateX(-50%);   padding: 9px 15px; background: #101a16bb;   border: 1px solid #a5a080; border-radius: 4px;   font-size: 12px; white-space: nowrap; } \</style> \</head> \<body> \<canvas id="game">\</canvas> \<div id="hud">   \<div id="brand">WILDERNESS: THE HUNT     \<small>FIELD TEST • VERSION 0.1.0\</small>   \</div>   \<div id="status">     \<div>LOCATION: NORTHERN WOODLAND\</div>     \<div id="time">TIME: 08:30 AM\</div>     \<div>WEATHER: CLEAR\</div>   \</div>   \<div id="crosshair">+\</div>   \<div id="bottom">     \<div id="coordinates">POSITION: 000 / 000\</div>     \<div id="speed">MOVEMENT: STATIONARY\</div>     \<div id="wildlife">WILDLIFE: LISTENING...\</div>   \</div>   \<div id="help">     LEFT STICK: MOVE\<br>     RIGHT STICK: LOOK\<br>     A: WALK FASTER\<br>     KEYBOARD: WASD + ARROWS   \</div>   \<div id="message">Explore the forest. Keep your eyes open for wildlife.\</div> \</div>
+var canvas = document.getElementById("world");
+var ctx = canvas.getContext("2d");
+var notice = document.getElementById("notice");
+var errorBox = document.getElementById("error");
 
-\<script> (() => { "use strict";  const canvas = document.getElementById("game"); const ctx = canvas.getContext("2d"); const message = document.getElementById("message");  let W = 0, H = 0; function resize() {   W = canvas.width = window\.innerWidth;   H = canvas.height = window\.innerHeight; } window\.addEventListener("resize", resize); resize();  const player = { x: 0, z: 0, yaw: 0 }; let deer = { x: 12, z: 55, phase: 0 }; let lastTime = 0; let gamepadSeen = false; let moveAmount = 0;  const keys = {}; window\.addEventListener("keydown", e => {   keys[e.key.toLowerCase()] = true; }); window\.addEventListener("keyup", e => {   keys[e.key.toLowerCase()] = false; });  const trees = []; let seed = 84321; function random() {   seed = (seed \* 1664525 + 1013904223) >>> 0;   return seed / 4294967296; } for (let i = 0; i < 170; i++) {   const side = random() < 0.5 ? -1 : 1;   trees.push({     x: side \* (7 + random() \* 65),     z: 8 + random() \* 145,     size: 0.75 + random() \* 1.4   }); }  const focal = () => Math.min(W, H) \* 0.9;  function project(x, z, height = 0) {   const dx = x - player.x;   const dz = z - player.z;   const s = Math.sin(player.yaw);   const c = Math.cos(player.yaw);   const depth = dx \* s + dz \* c;   const side = dx \* c - dz \* s;    if (depth < 0.5) return null;   const f = focal();   return {     x: W / 2 + side \* f / depth,     y: H \* 0.48 - height \* f / depth,     scale: f / depth,     depth   }; }  function drawTree(tree) {   const p = project(tree.x, tree.z);   if (!p || p.x < -100 || p.x > W + 100) return;    const h = p.scale \* tree.size \* 2.1;   const trunkW = Math.max(2, h \* 0.075);   const base = p.y + h \* 0.12;    ctx.fillStyle = "#33271b";   ctx.fillRect(p.x - trunkW / 2, base - h \* 0.42, trunkW, h \* 0.45);    ctx.fillStyle = "#263e2c";   ctx.beginPath();   ctx.moveTo(p.x, base - h);   ctx.lineTo(p.x - h \* 0.36, base - h \* 0.28);   ctx.lineTo(p.x + h \* 0.36, base - h \* 0.28);   ctx.closePath();   ctx.fill();    ctx.fillStyle = "#355439";   ctx.beginPath();   ctx.moveTo(p.x, base - h \* 0.78);   ctx.lineTo(p.x - h \* 0.29, base - h \* 0.12);   ctx.lineTo(p.x + h \* 0.29, base - h \* 0.12);   ctx.closePath();   ctx.fill(); }  function drawDeer() {   const p = project(deer.x, deer.z);   if (!p || p.x < -100 || p.x > W + 100) return;    const size = Math.max(2, p.scale \* 0.85);   const bodyW = size \* 0.9;   const bodyH = size \* 0.42;   const bob = Math.sin(deer.phase) \* size \* 0.035;   const x = p.x, y = p.y - size \* 0.1 + bob;    ctx.save();   ctx.translate(x, y);   ctx.fillStyle = "#755033";    // Body   ctx.beginPath();   ctx.ellipse(0, 0, bodyW, bodyH, 0, 0, Math.PI \* 2);   ctx.fill();    // Neck and head   ctx.beginPath();   ctx.moveTo(bodyW \* 0.55, -bodyH \* 0.4);   ctx.lineTo(bodyW \* 0.95, -size \* 0.62);   ctx.lineTo(bodyW \* 1.17, -size \* 0.68);   ctx.lineTo(bodyW \* 1.08, -size \* 0.48);   ctx.lineTo(bodyW \* 0.8, -bodyH \* 0.1);   ctx.fill();    // Legs   ctx.strokeStyle = "#49301f";   ctx.lineWidth = Math.max(1, size \* 0.055);   for (const leg of [-0.55, -0.15, 0.4, 0.72]) {     ctx.beginPath();     ctx.moveTo(leg \* bodyW, bodyH \* 0.5);     ctx.lineTo(leg \* bodyW, bodyH \* 1.65);     ctx.stroke();   }    // Tail   ctx.fillStyle = "#eee5d0";   ctx.beginPath();   ctx.ellipse(-bodyW \* 0.95, -bodyH \* 0.1, bodyW \* 0.15, bodyH \* 0.23, 0, 0, Math.PI \* 2);   ctx.fill();    ctx.restore(); }  function drawScene() {   // Sky   const sky = ctx.createLinearGradient(0, 0, 0, H \* 0.65);   sky.addColorStop(0, "#7594a0");   sky.addColorStop(1, "#c0c2a7");   ctx.fillStyle = sky;   ctx.fillRect(0, 0, W, H);    // Distant tree line   ctx.fillStyle = "#455d46";   ctx.fillRect(0, H \* 0.38, W, H \* 0.15);    // Ground   const ground = ctx.createLinearGradient(0, H \* 0.48, 0, H);   ground.addColorStop(0, "#66744a");   ground.addColorStop(1, "#293c29");   ctx.fillStyle = ground;   ctx.fillRect(0, H \* 0.48, W, H \* 0.52);    // Trail   ctx.fillStyle = "#85775b";   ctx.beginPath();   ctx.moveTo(W \* 0.43, H);   ctx.lineTo(W \* 0.48, H \* 0.48);   ctx.lineTo(W \* 0.52, H \* 0.48);   ctx.lineTo(W \* 0.67, H);   ctx.closePath();   ctx.fill();    // Forest objects, farthest first   const visible = trees     .map(t => ({ tree: t, depth:       (t.x - player.x) \* Math.sin(player.yaw) +       (t.z - player.z) \* Math.cos(player.yaw)     }))     .filter(t => t.depth > 1 && t.depth < 150)     .sort((a, b) => b.depth - a.depth);    for (const item of visible) drawTree(item.tree);    drawDeer();    // Subtle center aiming marker   ctx.strokeStyle = "#ffffff88";   ctx.lineWidth = 1;   ctx.beginPath();   ctx.moveTo(W / 2 - 7, H / 2);   ctx.lineTo(W / 2 + 7, H / 2);   ctx.moveTo(W / 2, H / 2 - 7);   ctx.lineTo(W / 2, H / 2 + 7);   ctx.stroke();    // Gentle edge shading   const shade = ctx.createRadialGradient(     W / 2, H / 2, H \* 0.2, W / 2, H / 2, H \* 0.8   );   shade.addColorStop(0, "#00000000");   shade.addColorStop(1, "#07110d66");   ctx.fillStyle = shade;   ctx.fillRect(0, 0, W, H); }  function getInput() {   let forward = 0, sideways = 0, turn = 0, look = 0;   let fast = false;    if (keys["w"]) forward += 1;   if (keys["s"]) forward -= 1;   if (keys["d"]) sideways += 1;   if (keys["a"]) sideways -= 1;   if (keys["arrowright"]) turn += 1;   if (keys["arrowleft"]) turn -= 1;   if (keys["arrowup"]) look += 1;   if (keys["arrowdown"]) look -= 1;   if (keys["shift"]) fast = true;    const pads = navigator.getGamepads ? navigator.getGamepads() : [];   for (const pad of pads) {     if (!pad || !pad.connected) continue;     gamepadSeen = true;      const dead = v => Math.abs(v) < 0.16 ? 0 : v;     sideways += dead(pad.axes[0] || 0);     forward -= dead(pad.axes[1] || 0);     turn += dead(pad.axes[2] || 0);     look -= dead(pad.axes[3] || 0);     if (pad.buttons[0] && pad.buttons[0].pressed) fast = true;     break;   }    return { forward, sideways, turn, look, fast }; }  function update(dt) {   const input = getInput();   const speed = input.fast ? 12 : 6;   const moving = Math.abs(input.forward) + Math.abs(input.sideways);    player.yaw += input.turn \* dt \* 2.0;    const forwardX = Math.sin(player.yaw);   const forwardZ = Math.cos(player.yaw);   const rightX = Math.cos(player.yaw);   const rightZ = -Math.sin(player.yaw);    player.x += (forwardX \* input.forward + rightX \* input.sideways) \* speed \* dt;   player.z += (forwardZ \* input.forward + rightZ \* input.sideways) \* speed \* dt;    moveAmount = moving > 0.1 ? (input.fast ? 2 : 1) : 0;    // Slowly moving deer   deer.phase += dt \* 2;   deer.x += Math.sin(deer.phase \* 0.25) \* dt \* 0.25;    // Keep the deer in the forest ahead   if (deer.z < player.z - 5) {     deer.z = player.z + 65;     deer.x = player.x + (random() - 0.5) \* 35;   }    document.getElementById("coordinates").textContent =     "POSITION: " + Math.round(player.x).toString().padStart(3, "0") +     " / " + Math.round(player.z).toString().padStart(3, "0");    document.getElementById("speed").textContent =     "MOVEMENT: " + (moveAmount === 0 ? "STATIONARY" :     moveAmount === 2 ? "FAST WALK" : "WALKING");    document.getElementById("wildlife").textContent =     "WILDLIFE: " + (gamepadSeen ? "CONTROLLER CONNECTED" : "SEARCHING");    message.style.display = gamepadSeen ? "none" : "block"; }  function loop(timestamp) {   const dt = Math.min((timestamp - lastTime) / 1000 || 0, 0.05);   lastTime = timestamp;   update(dt);   drawScene();   requestAnimationFrame(loop); }  document.addEventListener("visibilitychange", () => {   lastTime = 0; });  requestAnimationFrame(loop); })(); \</script>
+function showError(message) {
+  errorBox.style.display = "block";
+  errorBox.textContent = "THE GAME COULD NOT START: " + message;
+}
 
-\</body> \</html>
+if (!ctx) {
+  showError("Your browser could not create a 2D canvas.");
+  return;
+}
+
+var width = 0, height = 0;
+var player = { x:0, z:0, angle:0 };
+var keys = {};
+var controllerConnected = false;
+var time = 0;
+var deer = { x:10, z:42, phase:0 };
+var trees = [];
+var seed = 92841;
+
+function random() {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+
+function resize() {
+  var ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = Math.floor(width * ratio);
+  canvas.height = Math.floor(height * ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+for (var i=0; i<180; i++) {
+  var side = random() < 0.5 ? -1 : 1;
+  trees.push({
+    x: side * (7 + random()*65),
+    z: 7 + random()*160,
+    size: 0.7 + random()*1.5,
+    shade: Math.floor(random()*3)
+  });
+}
+
+window.addEventListener("keydown", function(e) {
+  keys[e.key.toLowerCase()] = true;
+});
+window.addEventListener("keyup", function(e) {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function project(x,z) {
+  var dx = x-player.x;
+  var dz = z-player.z;
+  var s = Math.sin(player.angle);
+  var c = Math.cos(player.angle);
+  var depth = dx*s + dz*c;
+  var side = dx*c - dz*s;
+  if (depth < 1) return null;
+  var f = Math.min(width,height)*0.85;
+  return {
+    x:width/2 + side*f/depth,
+    y:height*0.49,
+    scale:f/depth,
+    depth:depth
+  };
+}
+
+function polygon(points,color) {
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.moveTo(points[0][0],points[0][1]);
+  for (var i=1;i<points.length;i++) ctx.lineTo(points[i][0],points[i][1]);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawSky() {
+  var sky=ctx.createLinearGradient(0,0,0,height*0.6);
+  sky.addColorStop(0,"#668b9a");
+  sky.addColorStop(0.65,"#b4c1b0");
+  sky.addColorStop(1,"#e0d9b9");
+  ctx.fillStyle=sky;
+  ctx.fillRect(0,0,width,height);
+
+  // Sun
+  ctx.fillStyle="#f3e8bb";
+  ctx.beginPath();
+  ctx.arc(width*0.78,height*0.19,Math.min(width,height)*0.045,0,Math.PI*2);
+  ctx.fill();
+
+  // Distant mountains
+  polygon([
+    [0,height*.49],[width*.12,height*.30],
+    [width*.25,height*.45],[width*.43,height*.27],
+    [width*.58,height*.44],[width*.77,height*.31],
+    [width,height*.46],[width,height*.58],[0,height*.58]
+  ],"#667b6c");
+
+  polygon([
+    [0,height*.50],[width*.2,height*.40],
+    [width*.35,height*.47],[width*.56,height*.36],
+    [width*.73,height*.47],[width*.9,height*.39],
+    [width,height*.48],[width,height*.60],[0,height*.60]
+  ],"#405c49");
+}
+
+function drawGround() {
+  var ground=ctx.createLinearGradient(0,height*.47,0,height);
+  ground.addColorStop(0,"#77865a");
+  ground.addColorStop(1,"#263d2a");
+  ctx.fillStyle=ground;
+  ctx.fillRect(0,height*.47,width,height*.53);
+
+  // Winding dirt trail
+  polygon([
+    [width*.38,height],[width*.47,height*.48],
+    [width*.53,height*.48],[width*.68,height]
+  ],"#897957");
+
+  // Grass details
+  for(var i=0;i<90;i++) {
+    var gx=random()*width;
+    var gy=height*.54+random()*height*.46;
+    ctx.strokeStyle=random()>.5?"#a0a16a":"#405b37";
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(gx,gy);
+    ctx.lineTo(gx-3+random()*6,gy-4-random()*10);
+    ctx.stroke();
+  }
+}
+
+function drawTree(tree) {
+  var p=project(tree.x,tree.z);
+  if(!p || p.x < -120 || p.x > width+120) return;
+
+  var h=p.scale*tree.size*2.2;
+  if(h<2 || h>height*2) return;
+  var trunk=Math.max(2,h*.075);
+  var base=p.y+h*.12;
+
+  ctx.fillStyle="#493323";
+  ctx.fillRect(p.x-trunk/2,base-h*.38,trunk,h*.43);
+
+  var colors=["#29452f","#355438","#3e6240"];
+  var color=colors[tree.shade];
+
+  polygon([
+    [p.x,base-h],
+    [p.x-h*.36,base-h*.28],
+    [p.x+h*.36,base-h*.28]
+  ],color);
+
+  polygon([
+    [p.x,base-h*.75],
+    [p.x-h*.29,base-h*.05],
+    [p.x+h*.29,base-h*.05]
+  ],"#466b43");
+}
+
+function drawDeer() {
+  var p=project(deer.x,deer.z);
+  if(!p || p.x < -100 || p.x > width+100) return;
+  var size=p.scale*.9;
+  if(size<2) return;
+
+  var bob=Math.sin(deer.phase)*size*.035;
+  ctx.save();
+  ctx.translate(p.x,p.y+bob);
+  ctx.fillStyle="#805735";
+
+  // Body
+  ctx.beginPath();
+  ctx.ellipse(0,0,size*.9,size*.38,0,0,Math.PI*2);
+  ctx.fill();
+
+  // Neck
+  polygon([
+    [size*.45,-size*.15],
+    [size*.78,-size*.65],
+    [size*.98,-size*.68],
+    [size*.85,-size*.28]
+  ],"#805735");
+
+  // Head
+  ctx.beginPath();
+  ctx.ellipse(size*.94,-size*.66,size*.23,size*.16,-.2,0,Math.PI*2);
+  ctx.fill();
+
+  // Legs
+  ctx.strokeStyle="#49301f";
+  ctx.lineWidth=Math.max(1,size*.055);
+  for(var i=-1;i<=2;i++) {
+    var lx=(i/2)*size*.6;
+    ctx.beginPath();
+    ctx.moveTo(lx,size*.25);
+    ctx.lineTo(lx,size*.9);
+    ctx.stroke();
+  }
+
+  // Tail
+  ctx.fillStyle="#eee5d0";
+  ctx.beginPath();
+  ctx.ellipse(-size*.88,-size*.05,size*.13,size*.17,0,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawScene() {
+  drawSky();
+  drawGround();
+
+  var visible=trees.map(function(t) {
+    var dx=t.x-player.x, dz=t.z-player.z;
+    return {tree:t,depth:dx*Math.sin(player.angle)+dz*Math.cos(player.angle)};
+  }).filter(function(t) {
+    return t.depth>1 && t.depth<170;
+  }).sort(function(a,b) {
+    return b.depth-a.depth;
+  });
+
+  visible.forEach(function(item) { drawTree(item.tree); });
+  drawDeer();
+
+  // Screen shading
+  var shade=ctx.createRadialGradient(width/2,height/2,height*.15,width/2,height/2,height*.8);
+  shade.addColorStop(0,"rgba(0,0,0,0)");
+  shade.addColorStop(1,"rgba(0,0,0,.28)");
+  ctx.fillStyle=shade;
+  ctx.fillRect(0,0,width,height);
+}
+
+function deadzone(v) {
+  return Math.abs(v)<.17 ? 0 : v;
+}
+
+function getControls() {
+  var forward=0,side=0,turn=0,fast=false;
+
+  if(keys["w"]) forward++;
+  if(keys["s"]) forward--;
+  if(keys["d"]) side++;
+  if(keys["a"]) side--;
+  if(keys["arrowright"]) turn++;
+  if(keys["arrowleft"]) turn--;
+
+  var pads=navigator.getGamepads ? navigator.getGamepads() : [];
+  for(var i=0;i<pads.length;i++) {
+    var pad=pads[i];
+    if(!pad || !pad.connected) continue;
+    controllerConnected=true;
+    side+=deadzone(pad.axes[0]||0);
+    forward-=deadzone(pad.axes[1]||0);
+    turn+=deadzone(pad.axes[2]||0);
+    if(pad.buttons[0] && pad.buttons[0].pressed) fast=true;
+    break;
+  }
+  return {forward:forward,side:side,turn:turn,fast:fast};
+}
+
+function update(dt) {
+  var input=getControls();
+  var speed=input.fast?11:5;
+  player.angle+=input.turn*dt*2;
+
+  var fx=Math.sin(player.angle);
+  var fz=Math.cos(player.angle);
+  var rx=Math.cos(player.angle);
+  var rz=-Math.sin(player.angle);
+
+  player.x+=(fx*input.forward+rx*input.side)*speed*dt;
+  player.z+=(fz*input.forward+rz*input.side)*speed*dt;
+
+  deer.phase+=dt*2;
+  deer.x+=Math.sin(deer.phase*.2)*dt*.3;
+  if(deer.z<player.z-5) {
+    deer.z=player.z+65;
+    deer.x=player.x+(random()-.5)*35;
+  }
+
+  document.getElementById("bottom").innerHTML=
+    "POSITION: "+Math.round(player.x)+" / "+Math.round(player.z)+
+    "<br>STATUS: "+(input.forward||input.side?"WALKING":"STATIONARY")+
+    "<br>WILDLIFE: "+(controllerConnected?"CONTROLLER CONNECTED":"SEARCHING");
+
+  if(controllerConnected) {
+    notice.style.display="none";
+  } else {
+    notice.textContent="Use your Xbox controller's left stick to move. Press A to walk faster.";
+  }
+}
+
+var last=0;
+function frame(now) {
+  try {
+    var dt=Math.min((now-last)/1000||0,.05);
+    last=now;
+    time+=dt;
+    update(dt);
+    drawScene();
+    requestAnimationFrame(frame);
+  } catch(e) {
+    showError(e.message || "Unknown game error");
+  }
+}
+
+notice.textContent="Welcome to the Northern Woodland. Explore!";
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
