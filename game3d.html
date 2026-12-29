@@ -4,21 +4,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>WILDERNESS: THE HUNT</title>
+<title>WILDERNESS: THE HUNT v0.2.0</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;color:white;font-family:Arial,sans-serif}
 #game{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:1px 2px 3px #000}
-#top{position:absolute;top:15px;left:16px;font-size:13px;line-height:1.6}
-#brand{font-size:19px;font-weight:bold;letter-spacing:2px;color:#e7e4c9}
+#top{position:absolute;top:14px;left:16px;font-size:13px;line-height:1.6}
+#brand{font-size:20px;font-weight:bold;letter-spacing:2px;color:#e7e4c9}
 #ammo{position:absolute;right:20px;bottom:22px;text-align:right;font-size:25px;font-weight:bold}
 #ammo small{font-size:12px;font-weight:normal}
-#message{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);font-size:14px;text-align:center;background:#101a16aa;padding:9px 14px;border-radius:5px;white-space:nowrap}
-#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:23px;color:#fff}
-#help{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:11px;color:#eee;text-align:center;white-space:nowrap}
-#start,#error{position:fixed;inset:0;background:#101a16ef;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:5}
-.panel{max-width:500px}
+#message{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);font-size:14px;text-align:center;background:#101a16bb;padding:9px 14px;border-radius:5px;white-space:nowrap}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:23px;color:white}
+#help{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:11px;color:#eee;text-align:center;white-space:nowrap}
+#start,#error{position:fixed;inset:0;background:#101a16ed;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:5}
+.panel{max-width:520px}
 .panel h1{font-size:30px;letter-spacing:3px;margin:0 0 8px}
 .panel p{line-height:1.6;color:#d1d8ce}
 .panel button{background:#667b43;color:white;border:0;border-radius:5px;padding:14px 25px;font-size:16px;font-weight:bold;margin-top:12px}
@@ -27,37 +27,38 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a16;col
 </head>
 <body>
 <canvas id="game"></canvas>
+
 <div id="hud">
-<div id="top">
-<div id="brand">WILDERNESS</div>
-<div>THE HUNT · v0.1.4</div>
-<div>WIND: SW 5 MPH</div>
-<div id="clock">TIME: 08:00</div>
-<div id="weather">WEATHER: CLEAR</div>
-<div id="harvests">HARVESTS: 0</div>
-</div>
-<div id="crosshair">+</div>
-<div id="message">Explore the wilderness. Watch for deer.</div>
-<div id="ammo"><span id="mag">5</span> <small>/ <span id="reserve">25</span><br>RIFLE</small></div>
-<div id="help">LEFT STICK: MOVE · RIGHT STICK: LOOK · RT: FIRE · X: RELOAD · A: HARVEST</div>
+ <div id="top">
+  <div id="brand">WILDERNESS</div>
+  <div>THE HUNT · v0.2.0</div>
+  <div id="wind">WIND: SW 5 MPH</div>
+  <div id="clock">TIME: 08:00</div>
+  <div id="weather">WEATHER: CLEAR</div>
+  <div id="harvests">HARVESTS: 0</div>
+ </div>
+ <div id="crosshair">+</div>
+ <div id="message">Explore the wilderness. Watch for deer.</div>
+ <div id="ammo"><span id="mag">5</span> <small>/ <span id="reserve">25</span><br>RIFLE</small></div>
+ <div id="help">LEFT STICK: MOVE · RIGHT STICK: LOOK · RT: FIRE · X: RELOAD · A: HARVEST</div>
 </div>
 
 <div id="start">
-<div class="panel">
-<h1>WILDERNESS</h1>
-<p>THE HUNT · v0.1.4</p>
-<p>Explore the forest, find deer, and take your shot.</p>
-<p>Xbox controller: left stick to move, right stick to look, RT to fire, X to reload, A to harvest.</p>
-<button id="startButton">ENTER THE WILDERNESS</button>
-</div>
+ <div class="panel">
+  <h1>WILDERNESS</h1>
+  <p>THE HUNT · v0.2.0</p>
+  <p>A living wilderness is waiting. Explore the forest, listen for wildlife, and track your next harvest.</p>
+  <p>Xbox: Left stick to move · Right stick to look · RT to fire · X to reload · A to harvest.</p>
+  <button id="startButton">ENTER THE WILDERNESS</button>
+ </div>
 </div>
 
 <div id="error">
-<div class="panel">
-<h1>GRAPHICS ERROR</h1>
-<p id="errorText">The browser could not start the 3D graphics.</p>
-<p>Close other Edge tabs, then reload the game.</p>
-</div>
+ <div class="panel">
+  <h1>GRAPHICS ERROR</h1>
+  <p id="errorText">The browser could not start the 3D graphics.</p>
+  <p>Close other Edge tabs, then reload the game.</p>
+ </div>
 </div>
 
 <script type="module">
@@ -71,9 +72,12 @@ const message=document.getElementById('message');
 let scene,camera,renderer,clock;
 let running=false,yaw=0,pitch=0;
 let ammo=5,reserve=25,harvests=0;
-let reloading=false,reloadTimer=0,shotCooldown=0,simTime=8;
+let reloading=false,reloadTimer=0,shotCooldown=0;
+let simTime=8,messageTimer=0,stepTimer=0,birdTimer=0;
 let deerList=[],keys={},previousButtons=[];
-let mouseDown=false,messageTimer=0;
+let mouseDown=false,audio=null;
+let windDirection='SW';
+let windSpeed=5;
 
 function showError(text){
  document.getElementById('errorText').textContent=text;
@@ -91,7 +95,7 @@ try{
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.05;
 }catch(e){
- showError('Could not create a WebGL graphics session. Try closing other browser tabs and reopening Edge.');
+ showError('Could not create a WebGL graphics session. Close other browser tabs and reopen Edge.');
 }
 
 if(renderer){
@@ -102,44 +106,187 @@ renderer.domElement.addEventListener('webglcontextlost',e=>{
 
 scene=new THREE.Scene();
 scene.background=new THREE.Color(0x91aeb3);
-scene.fog=new THREE.Fog(0x91aeb3,55,205);
+scene.fog=new THREE.Fog(0x91aeb3,65,230);
 
-camera=new THREE.PerspectiveCamera(72,window.innerWidth/window.innerHeight,.1,350);
+camera=new THREE.PerspectiveCamera(72,window.innerWidth/window.innerHeight,.1,400);
 camera.position.set(0,1.75,8);
 camera.rotation.order='YXZ';
 scene.add(camera);
 clock=new THREE.Clock();
 
-const ambient=new THREE.HemisphereLight(0xc8d9d1,0x35412c,1.25);
+const ambient=new THREE.HemisphereLight(0xc8d9d1,0x35412c,1.2);
 scene.add(ambient);
 const sun=new THREE.DirectionalLight(0xffe2b5,1.5);
 sun.position.set(-45,75,30);
 scene.add(sun);
 
+// AUDIO SYSTEM
+function makeAudio(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  const ctx=new AC();
+  const master=ctx.createGain();
+  master.gain.value=.65;
+  master.connect(ctx.destination);
+  audio={ctx,master,windGain:null};
+  if(ctx.state==='suspended')ctx.resume();
+
+  // Soft looping wind made from generated noise
+  const length=ctx.sampleRate*3;
+  const buffer=ctx.createBuffer(1,length,ctx.sampleRate);
+  const data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.32;
+  const wind=ctx.createBufferSource();
+  wind.buffer=buffer;
+  wind.loop=true;
+  const filter=ctx.createBiquadFilter();
+  filter.type='lowpass';
+  filter.frequency.value=420;
+  const gain=ctx.createGain();
+  gain.gain.value=.12;
+  wind.connect(filter);
+  filter.connect(gain);
+  gain.connect(master);
+  wind.start();
+  audio.windGain=gain;
+ }catch(e){
+  audio=null;
+ }
+}
+
+function tone(freq,duration,type='sine',volume=.12,slide=0){
+ if(!audio)return;
+ const ctx=audio.ctx;
+ const osc=ctx.createOscillator();
+ const gain=ctx.createGain();
+ osc.type=type;
+ osc.frequency.setValueAtTime(freq,ctx.currentTime);
+ if(slide)osc.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),ctx.currentTime+duration);
+ gain.gain.setValueAtTime(volume,ctx.currentTime);
+ gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);
+ osc.connect(gain);
+ gain.connect(audio.master);
+ osc.start();
+ osc.stop(ctx.currentTime+duration);
+}
+
+function noiseSound(duration,volume,lowpass){
+ if(!audio)return;
+ const ctx=audio.ctx;
+ const length=Math.floor(ctx.sampleRate*duration);
+ const buffer=ctx.createBuffer(1,length,ctx.sampleRate);
+ const data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)data[i]=(Math.random()*2-1);
+ const source=ctx.createBufferSource();
+ source.buffer=buffer;
+ const filter=ctx.createBiquadFilter();
+ filter.type='lowpass';
+ filter.frequency.value=lowpass;
+ const gain=ctx.createGain();
+ gain.gain.setValueAtTime(volume,ctx.currentTime);
+ gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);
+ source.connect(filter);
+ filter.connect(gain);
+ gain.connect(audio.master);
+ source.start();
+}
+
+function soundShot(){
+ noiseSound(.22,.45,1300);
+ tone(75,.18,'sawtooth',.2,-35);
+}
+function soundFootstep(){
+ noiseSound(.09,.12,500);
+ tone(65,.07,'sine',.07,-20);
+}
+function soundReload(){
+ tone(400,.07,'square',.045,-100);
+ setTimeout(()=>tone(260,.09,'square',.05,-90),220);
+ setTimeout(()=>tone(520,.08,'square',.04,-150),650);
+}
+function soundBird(){
+ tone(1450,.12,'sine',.045,400);
+ setTimeout(()=>tone(1850,.10,'sine',.035,-350),150);
+ setTimeout(()=>tone(1600,.12,'sine',.035,250),290);
+}
+function soundDeer(){
+ tone(260,.35,'triangle',.12,-65);
+ setTimeout(()=>tone(205,.4,'triangle',.09,-50),260);
+}
+function soundHarvest(){
+ tone(600,.12,'sine',.08,200);
+ setTimeout(()=>tone(850,.18,'sine',.07,100),130);
+}
+
+// LANDSCAPE
 const ground=new THREE.Mesh(
- new THREE.PlaneGeometry(500,500),
+ new THREE.PlaneGeometry(500,500,30,30),
  new THREE.MeshStandardMaterial({color:0x526c3e,roughness:1})
 );
 ground.rotation.x=-Math.PI/2;
 ground.position.y=-.08;
+const positions=ground.geometry.attributes.position;
+for(let i=0;i<positions.count;i++){
+ const x=positions.getX(i),z=positions.getY(i);
+ positions.setZ(i,Math.sin(x*.035)*.18+Math.cos(z*.04)*.16);
+}
+ground.geometry.computeVertexNormals();
 scene.add(ground);
 
-const trail=new THREE.Mesh(
- new THREE.PlaneGeometry(6,500),
- new THREE.MeshStandardMaterial({color:0x82775a,roughness:1})
-);
-trail.rotation.x=-Math.PI/2;
-trail.position.y=-.045;
-scene.add(trail);
-
-const trailEdgeMat=new THREE.MeshStandardMaterial({color:0x65734a,roughness:1});
-for(const side of [-1,1]){
- const edge=new THREE.Mesh(new THREE.PlaneGeometry(1.5,500),trailEdgeMat);
- edge.rotation.x=-Math.PI/2;
- edge.position.set(side*4,-.04,0);
- scene.add(edge);
+// Winding-looking forest trail sections
+const trailMat=new THREE.MeshStandardMaterial({color:0x82775a,roughness:1});
+for(let i=0;i<5;i++){
+ const part=new THREE.Mesh(new THREE.PlaneGeometry(5.5,100),trailMat);
+ part.rotation.x=-Math.PI/2;
+ part.position.set(Math.sin(i*.7)*3,-.035,-i*85+130);
+ part.rotation.z=Math.sin(i*.7)*.025;
+ scene.add(part);
 }
 
+// LAKE AND SHORE
+const shore=new THREE.Mesh(
+ new THREE.CircleGeometry(1,32),
+ new THREE.MeshStandardMaterial({color:0x887b57,roughness:1})
+);
+shore.rotation.x=-Math.PI/2;
+shore.scale.set(43,28,1);
+shore.position.set(55,-.025,-85);
+scene.add(shore);
+
+const water=new THREE.Mesh(
+ new THREE.CircleGeometry(1,48),
+ new THREE.MeshStandardMaterial({
+  color:0x376f80,roughness:.22,metalness:.18,
+  transparent:true,opacity:.9
+ })
+);
+water.rotation.x=-Math.PI/2;
+water.scale.set(39,24,1);
+water.position.set(55,-.012,-85);
+scene.add(water);
+
+// DISTANT MOUNTAINS
+const mountainMat=[
+ new THREE.MeshStandardMaterial({color:0x52665c,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x65776b,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x465a50,roughness:1})
+];
+for(let i=0;i<13;i++){
+ const h=24+Math.random()*35;
+ const r=13+Math.random()*15;
+ const mountain=new THREE.Mesh(
+  new THREE.ConeGeometry(r,h,6),
+  mountainMat[i%3]
+ );
+ const angle=i/13*Math.PI*2;
+ mountain.position.set(Math.cos(angle)*205,h/2-1,Math.sin(angle)*205);
+ mountain.rotation.y=Math.random()*2;
+ scene.add(mountain);
+}
+
+// INSTANCED FOREST
+const dummy=new THREE.Object3D();
 function makeInstances(geometry,material,count){
  const mesh=new THREE.InstancedMesh(geometry,material,count);
  mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
@@ -147,28 +294,26 @@ function makeInstances(geometry,material,count){
  return mesh;
 }
 
-const dummy=new THREE.Object3D();
-
 const trunkMesh=makeInstances(
  new THREE.CylinderGeometry(.22,.38,5.5,5),
- new THREE.MeshStandardMaterial({color:0x55402b,roughness:1}),145
+ new THREE.MeshStandardMaterial({color:0x55402b,roughness:1}),135
 );
 const pineMesh=makeInstances(
  new THREE.ConeGeometry(2.35,5.6,6),
- new THREE.MeshStandardMaterial({color:0x254b32,roughness:1}),145
+ new THREE.MeshStandardMaterial({color:0x254b32,roughness:1}),135
 );
 const pineTopMesh=makeInstances(
  new THREE.ConeGeometry(1.65,4.5,6),
- new THREE.MeshStandardMaterial({color:0x35603b,roughness:1}),145
+ new THREE.MeshStandardMaterial({color:0x35603b,roughness:1}),135
 );
 
-for(let i=0;i<145;i++){
+for(let i=0;i<135;i++){
  let x,z;
  do{
   x=(Math.random()-.5)*270;
   z=(Math.random()-.5)*290;
- }while(Math.abs(x)<7&&Math.abs(z)<100);
-
+ }while((Math.abs(x)<7&&Math.abs(z)<100)||
+  (Math.abs(x-55)<45&&Math.abs(z+85)<30));
  const s=.75+Math.random()*.65;
  const rot=Math.random()*Math.PI*2;
 
@@ -187,13 +332,14 @@ for(let i=0;i<145;i++){
  pineTopMesh.setMatrixAt(i,dummy.matrix);
 }
 
+// BUSHES
 const bushMesh=makeInstances(
  new THREE.IcosahedronGeometry(1,1),
  new THREE.MeshStandardMaterial({color:0x3d6339,roughness:1}),100
 );
 for(let i=0;i<100;i++){
  let x=(Math.random()-.5)*250;
- const z=(Math.random()-.5)*270;
+ let z=(Math.random()-.5)*270;
  if(Math.abs(x)<7&&Math.abs(z)<100)x+=12;
  const s=.65+Math.random()*.8;
  dummy.position.set(x,s*.55,z);
@@ -203,13 +349,14 @@ for(let i=0;i<100;i++){
  bushMesh.setMatrixAt(i,dummy.matrix);
 }
 
+// GRASS
 const grassMesh=makeInstances(
  new THREE.ConeGeometry(.09,.65,3),
  new THREE.MeshStandardMaterial({color:0x82934b,roughness:1}),500
 );
 for(let i=0;i<500;i++){
  let x=(Math.random()-.5)*230;
- const z=(Math.random()-.5)*240;
+ let z=(Math.random()-.5)*240;
  if(Math.abs(x)<4&&Math.abs(z)<100)x+=10;
  dummy.position.set(x,.28,z);
  dummy.rotation.set(0,Math.random()*6,0);
@@ -219,6 +366,7 @@ for(let i=0;i<500;i++){
  grassMesh.setMatrixAt(i,dummy.matrix);
 }
 
+// ROCKS
 const rockMesh=makeInstances(
  new THREE.DodecahedronGeometry(1,0),
  new THREE.MeshStandardMaterial({color:0x696b5c,roughness:1}),45
@@ -234,56 +382,90 @@ for(let i=0;i<45;i++){
  rockMesh.setMatrixAt(i,dummy.matrix);
 }
 
-// FIRST-PERSON RIFLE
+// RIFLE
 const rifle=new THREE.Group();
 const gunMetal=new THREE.MeshStandardMaterial({color:0x242a28,roughness:.55,metalness:.5});
 const gunWood=new THREE.MeshStandardMaterial({color:0x63452c,roughness:.8});
-
 const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.85,8),gunMetal);
 barrel.rotation.x=Math.PI/2;
 barrel.position.set(.12,-.13,-.52);
 rifle.add(barrel);
-
-const body=new THREE.Mesh(new THREE.BoxGeometry(.16,.17,.48),gunWood);
-body.position.set(.12,-.24,-.58);
-rifle.add(body);
-
+const gunBody=new THREE.Mesh(new THREE.BoxGeometry(.16,.17,.48),gunWood);
+gunBody.position.set(.12,-.24,-.58);
+rifle.add(gunBody);
 const scope=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.32,8),gunMetal);
 scope.rotation.x=Math.PI/2;
 scope.position.set(.12,-.035,-.58);
 rifle.add(scope);
 camera.add(rifle);
 
-// DEER
+// MORE DETAILED DEER
 const deerBodyMat=new THREE.MeshStandardMaterial({color:0x91613b,roughness:1});
 const deerDarkMat=new THREE.MeshStandardMaterial({color:0x573b29,roughness:1});
 const deerCreamMat=new THREE.MeshStandardMaterial({color:0xc4a27a,roughness:1});
+const antlerMat=new THREE.MeshStandardMaterial({color:0xb5a27f,roughness:1});
+
+function addAntler(group,side){
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.42,5),antlerMat);
+ base.position.set(side*.16,2.25,-.66);
+ base.rotation.z=side*-.3;
+ group.add(base);
+
+ for(let i=0;i<3;i++){
+  const tine=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.28,5),antlerMat);
+  tine.position.set(side*(.22+i*.09),2.42+i*.08,-.66);
+  tine.rotation.z=side*-.45;
+  group.add(tine);
+ }
+}
 
 function createDeer(x,z){
  const group=new THREE.Group();
 
- const body=new THREE.Mesh(new THREE.BoxGeometry(.65,.75,1.35),deerBodyMat);
- body.position.y=1.15;
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1,9,7),deerBodyMat);
+ body.scale.set(.36,.42,.72);
+ body.position.set(0,1.15,0);
  group.add(body);
 
- const neck=new THREE.Mesh(new THREE.BoxGeometry(.3,.75,.38),deerBodyMat);
- neck.position.set(0,1.55,-.48);
- neck.rotation.x=-.35;
+ const chest=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),deerBodyMat);
+ chest.scale.set(.29,.48,.34);
+ chest.position.set(0,1.18,-.43);
+ group.add(chest);
+
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,.68,7),deerBodyMat);
+ neck.position.set(0,1.56,-.48);
+ neck.rotation.x=-.38;
  group.add(neck);
 
- const head=new THREE.Mesh(new THREE.BoxGeometry(.28,.32,.48),deerBodyMat);
- head.position.set(0,1.92,-.65);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.19,8,6),deerBodyMat);
+ head.scale.set(.8,1,.95);
+ head.position.set(0,1.92,-.72);
  group.add(head);
 
- const muzzle=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.25),deerCreamMat);
- muzzle.position.set(0,1.82,-.9);
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.11,7,5),deerCreamMat);
+ muzzle.scale.set(1,.7,1.25);
+ muzzle.position.set(0,1.83,-.91);
  group.add(muzzle);
+
+ for(const side of [-1,1]){
+  const ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,5),deerDarkMat);
+  ear.position.set(side*.22,2.02,-.59);
+  ear.rotation.z=side*-.75;
+  group.add(ear);
+  addAntler(group,side);
+ }
 
  const legs=[];
  for(const sx of [-.22,.22]){
   for(const sz of [-.48,.48]){
-   const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.75,.13),deerDarkMat);
-   leg.position.set(sx,.48,sz);
+   const leg=new THREE.Group();
+   const upper=new THREE.Mesh(new THREE.CylinderGeometry(.055,.045,.38,6),deerBodyMat);
+   upper.position.y=-.18;
+   leg.add(upper);
+   const lower=new THREE.Mesh(new THREE.CylinderGeometry(.035,.025,.38,6),deerDarkMat);
+   lower.position.y=-.54;
+   leg.add(lower);
+   leg.position.set(sx,.72,sz);
    group.add(leg);
    legs.push(leg);
   }
@@ -291,11 +473,13 @@ function createDeer(x,z){
 
  group.position.set(x,0,z);
  scene.add(group);
+
  deerList.push({
   group,legs,alive:true,down:false,
-  speed:.8+Math.random()*.5,
+  speed:.7+Math.random()*.5,
   direction:Math.random()*Math.PI*2,
-  change:2+Math.random()*4
+  change:2+Math.random()*4,
+  callTimer:10+Math.random()*20
  });
 }
 
@@ -308,7 +492,13 @@ createDeer(12,48);
 const raycaster=new THREE.Raycaster();
 const center=new THREE.Vector2(0,0);
 
-window.addEventListener('keydown',e=>keys[e.code]=true);
+// INPUT
+window.addEventListener('keydown',e=>{
+ keys[e.code]=true;
+ if(e.repeat)return;
+ if(e.code==='KeyR')reload();
+ if(e.code==='KeyE')harvest();
+});
 window.addEventListener('keyup',e=>keys[e.code]=false);
 
 canvas.addEventListener('click',()=>{
@@ -334,11 +524,13 @@ function say(text){
  message.textContent=text;
  messageTimer=3;
 }
+
 function reload(){
  if(reloading||ammo===5||reserve<=0)return;
  reloading=true;
  reloadTimer=1.5;
  say('Reloading...');
+ soundReload();
 }
 
 function shoot(){
@@ -351,9 +543,12 @@ function shoot(){
  ammo--;
  updateAmmo();
  shotCooldown=.35;
+ soundShot();
+
  raycaster.setFromCamera(center,camera);
  const targets=deerList.filter(d=>d.alive).map(d=>d.group);
  const hits=raycaster.intersectObjects(targets,true);
+
  if(hits.length){
   let obj=hits[0].object;
   while(obj.parent&&!deerList.some(d=>d.group===obj))obj=obj.parent;
@@ -382,6 +577,7 @@ function harvest(){
   harvests++;
   document.getElementById('harvests').textContent='HARVESTS: '+harvests;
   say('Harvest recorded. Good work.');
+  soundHarvest();
   createDeer((Math.random()-.5)*70,(Math.random()-.5)*150);
  }else{
   say('Get closer to a downed deer to harvest.');
@@ -404,10 +600,8 @@ function updateGamepad(dt){
   const lookY=p.axes[3]||0;
 
   if(Math.abs(lookX)>.12)yaw-=lookX*2.3*dt;
-
-  // FIX: RIGHT STICK UP LOOKS UP; DOWN LOOKS DOWN
+  // Right stick up looks up; down looks down.
   if(Math.abs(lookY)>.12)pitch-=lookY*1.8*dt;
-
   pitch=Math.max(-1.25,Math.min(1.25,pitch));
 
   if(p.buttons[7]&&p.buttons[7].value>.55)shoot();
@@ -428,8 +622,6 @@ function updatePlayer(dt){
  if(keys.KeyS||keys.ArrowDown)z+=1;
  if(keys.KeyA||keys.ArrowLeft)x-=1;
  if(keys.KeyD||keys.ArrowRight)x+=1;
- if(keys.KeyR)reload();
- if(keys.KeyE)harvest();
  if(mouseDown)shoot();
 
  const length=Math.hypot(x,z);
@@ -445,32 +637,53 @@ function updatePlayer(dt){
  camera.position.z=Math.max(-235,Math.min(235,camera.position.z));
  camera.position.y=1.75;
  camera.rotation.set(pitch,yaw,0,'YXZ');
+
+ const moving=Math.abs(x)+Math.abs(z)>.15;
+ if(moving){
+  stepTimer-=dt;
+  if(stepTimer<=0){
+   soundFootstep();
+   stepTimer=.48;
+  }
+ }else{
+  stepTimer=0;
+ }
 }
 
 function updateDeer(dt){
  for(const d of deerList){
-  if(!d.alive)continue;
+  if(d.down)continue;
+
   const dx=camera.position.x-d.group.position.x;
   const dz=camera.position.z-d.group.position.z;
   const distance=Math.hypot(dx,dz);
 
-  if(distance<24){
+  if(distance<25){
    d.direction=Math.atan2(-dx,-dz);
-   d.speed=5.5;
+   d.speed=distance<12?7:5;
   }else{
    d.change-=dt;
    if(d.change<=0){
     d.direction+=(Math.random()-.5)*1.8;
     d.change=2+Math.random()*5;
-    d.speed=.6+Math.random();
+    d.speed=.6+Math.random()*1.1;
    }
   }
 
   d.group.position.x+=-Math.sin(d.direction)*d.speed*dt;
   d.group.position.z+=-Math.cos(d.direction)*d.speed*dt;
   d.group.rotation.y=d.direction;
+
+  const walking=d.speed>1.5;
   for(let i=0;i<d.legs.length;i++){
-   d.legs[i].rotation.x=Math.sin(performance.now()*.009+i*Math.PI)*.35;
+   d.legs[i].rotation.x=walking?
+    Math.sin(performance.now()*.009+i*Math.PI)*.48:0;
+  }
+
+  d.callTimer-=dt;
+  if(d.callTimer<=0&&distance>15){
+   if(Math.random()<.55)soundDeer();
+   d.callTimer=18+Math.random()*30;
   }
  }
 }
@@ -478,6 +691,7 @@ function updateDeer(dt){
 function updateWorld(dt){
  simTime+=dt*.035;
  if(simTime>=24)simTime=0;
+
  const hour=Math.floor(simTime);
  const minute=Math.floor((simTime-hour)*60);
  document.getElementById('clock').textContent=
@@ -485,14 +699,27 @@ function updateWorld(dt){
 
  const daylight=Math.max(0,Math.sin((simTime-6)/12*Math.PI));
  const sky=new THREE.Color().setRGB(
-  .08+daylight*.48,.12+daylight*.55,.14+daylight*.57
+  .08+daylight*.48,
+  .12+daylight*.55,
+  .14+daylight*.57
  );
  scene.background.copy(sky);
  scene.fog.color.copy(sky);
  ambient.intensity=.35+daylight*.95;
  sun.intensity=.15+daylight*1.5;
+
  document.getElementById('weather').textContent=
   daylight<.15?'WEATHER: NIGHT':'WEATHER: CLEAR';
+
+ birdTimer-=dt;
+ if(birdTimer<=0){
+  if(daylight>.25&&Math.random()<.8)soundBird();
+  birdTimer=12+Math.random()*22;
+ }
+
+ if(audio&&audio.windGain){
+  audio.windGain.gain.setTargetAtTime(.07+daylight*.07,audio.ctx.currentTime,.8);
+ }
 }
 
 function update(dt){
@@ -512,6 +739,7 @@ function update(dt){
    say('Reload complete.');
   }
  }
+
  if(messageTimer>0){
   messageTimer-=dt;
   if(messageTimer<=0)message.textContent='Explore the wilderness. Watch for deer.';
@@ -537,6 +765,7 @@ window.addEventListener('resize',()=>{
 });
 
 document.getElementById('startButton').addEventListener('click',()=>{
+ makeAudio();
  startScreen.style.display='none';
  running=true;
  clock.start();
